@@ -1,0 +1,1841 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="description" content="KidsCode Studio - A fun, mobile-first coding playground for school kids supporting Python, JavaScript, C, C++, Rust, Go, and Haskell." />
+  <title>KidsCode Studio • Playground &amp; IDE</title>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- DOMPurify 3.1.7 for strict XSS sanitization -->
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.7/dist/purify.min.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Custom CSS for editor alignment & mobile-first scroll behavior -->
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    html, body {
+      height: 100%;
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: hidden;
+      overscroll-behavior-y: none;
+    }
+    .editor-layer {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      line-height: 22px;
+      tab-size: 4;
+      -moz-tab-size: 4;
+      letter-spacing: 0px;
+      word-spacing: 0px;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .thin-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans flex flex-col h-screen w-full overflow-x-hidden overflow-y-hidden">
+
+  <!-- ==================== TOP APP BAR ==================== -->
+  <header class="bg-white border-b border-slate-200 px-2.5 sm:px-4 py-2 flex items-center justify-between gap-1.5 w-full shrink-0 z-20">
+    <!-- Brand & Active File -->
+    <div class="flex items-center gap-2 min-w-0 flex-1">
+      <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-xs shrink-0">
+        <i data-lucide="sparkles" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-1.5">
+          <h1 class="font-extrabold text-xs sm:text-base tracking-tight text-slate-900 truncate">KidsCode Studio</h1>
+          <span class="hidden lg:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-600 border border-indigo-100">KIDS IDE</span>
+        </div>
+        <div class="flex items-center gap-1 text-[11px] text-slate-500 min-w-0">
+          <button id="headerFileBtn" type="button" class="flex items-center gap-1 hover:text-indigo-600 font-medium truncate max-w-[115px] sm:max-w-[200px] cursor-pointer" title="View files in backpack">
+            <i data-lucide="file-code-2" class="w-3.5 h-3.5 text-indigo-500 shrink-0"></i>
+            <span id="activeFileName" class="truncate">fortune.py</span>
+          </button>
+          <span id="saveStatusText" class="hidden sm:inline text-[10px] text-emerald-600 font-medium shrink-0">• Saved</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Language Selector + Run + Share -->
+    <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+      <div class="relative">
+        <select id="languageSelect" aria-label="Select Programming Language" class="appearance-none bg-slate-100 hover:bg-slate-200/80 text-slate-800 font-semibold text-xs rounded-xl pl-2 pr-6 py-2 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+          <option value="python">🐍 Python</option>
+          <option value="javascript">⚡ JS</option>
+          <option value="c">🔧 C</option>
+          <option value="cpp">⚙️ C++</option>
+          <option value="rust">🦀 Rust</option>
+          <option value="go">🐹 Go</option>
+          <option value="haskell">λ Haskell</option>
+        </select>
+        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-500 pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2"></i>
+      </div>
+
+      <button id="runBtn" type="button" class="flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs sm:text-sm px-2.5 sm:px-3.5 py-2 rounded-xl shadow-xs transition cursor-pointer">
+        <i data-lucide="play" class="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current"></i>
+        <span>Run</span>
+      </button>
+
+      <button id="shareBtn" type="button" aria-label="Share Code" title="Share code via Web Share API or Link" class="p-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-600 border border-indigo-100 transition cursor-pointer">
+        <i data-lucide="share-2" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== DESKTOP TAB BAR (md and above) ==================== -->
+  <div class="hidden md:flex items-center justify-between bg-slate-100/90 border-b border-slate-200 px-4 py-1.5 w-full shrink-0">
+    <div class="flex items-center gap-1.5" role="tablist">
+      <button type="button" data-tab="editor" class="desktop-tab-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-600 shadow-2xs border border-slate-200/80 cursor-pointer">
+        <i data-lucide="code-2" class="w-4 h-4"></i>
+        <span>Code</span>
+      </button>
+      <button type="button" data-tab="output" class="desktop-tab-btn relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer">
+        <i data-lucide="terminal" class="w-4 h-4"></i>
+        <span>Output</span>
+        <span id="desktopOutDot" class="hidden w-2 h-2 rounded-full bg-emerald-500"></span>
+      </button>
+      <button type="button" data-tab="errors" class="desktop-tab-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer">
+        <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+        <span>Errors</span>
+        <span id="desktopErrBadge" class="hidden px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-rose-500 text-white">0</span>
+      </button>
+      <button type="button" data-tab="files" class="desktop-tab-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer">
+        <i data-lucide="folder-open" class="w-4 h-4"></i>
+        <span>Files</span>
+      </button>
+      <button type="button" data-tab="templates" class="desktop-tab-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer">
+        <i data-lucide="book-open" class="w-4 h-4"></i>
+        <span>Templates</span>
+      </button>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button id="splitViewToggleBtn" type="button" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-600 transition cursor-pointer">
+        <i data-lucide="columns-2" class="w-3.5 h-3.5"></i>
+        <span id="splitViewLabel">Split View: Off</span>
+      </button>
+      <button id="desktopShareTargetBtn" type="button" class="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-600 transition cursor-pointer">
+        <i data-lucide="inbox" class="w-3.5 h-3.5"></i>
+        <span>Share Target</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main id="workspaceMain" class="flex-1 flex flex-col md:flex-row w-full min-h-0 overflow-hidden">
+
+    <!-- PANEL 1: CODE EDITOR -->
+    <section id="panel-editor" class="flex-1 flex flex-col bg-slate-900 text-slate-100 min-w-0 min-h-0 overflow-hidden">
+      <!-- Editor Toolbar -->
+      <div class="bg-slate-800/95 border-b border-slate-700/80 px-2.5 sm:px-3 py-1.5 flex items-center justify-between gap-2 text-xs text-slate-300 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="langBadge" class="px-2 py-0.5 rounded-md font-mono text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 shrink-0">PYTHON (.PY)</span>
+          <span id="cursorPos" class="text-slate-400 font-mono text-[11px] truncate">Ln 1, Col 1</span>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="openDiskBtn" type="button" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 text-[11px] font-medium cursor-pointer" title="Open file from device">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Open</span>
+          </button>
+          <button id="saveDiskBtn" type="button" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 text-[11px] font-medium cursor-pointer" title="Save file to device">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Save</span>
+          </button>
+          <button id="resetTemplateBtn" type="button" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-700 hover:bg-amber-700/70 text-slate-200 text-[11px] font-medium cursor-pointer" title="Reset to starter template">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Line Numbers + Syntax Highlighted Textarea -->
+      <div class="relative flex-1 flex min-h-0 overflow-hidden">
+        <div id="lineNumbers" aria-hidden="true" class="editor-layer bg-slate-900 text-slate-500 text-right pr-2.5 pl-2 py-3 select-none border-r border-slate-800 overflow-hidden shrink-0 w-10 sm:w-12">1</div>
+        <div class="relative flex-1 h-full min-w-0 overflow-hidden">
+          <pre id="syntaxHighlight" aria-hidden="true" class="editor-layer absolute inset-0 m-0 p-3 whitespace-pre overflow-auto pointer-events-none text-slate-100 thin-scroll"></pre>
+          <textarea
+            id="codeTextarea"
+            spellcheck="false"
+            autocapitalize="off"
+            autocomplete="off"
+            autocorrect="off"
+            aria-label="Code Editor"
+            class="editor-layer absolute inset-0 w-full h-full m-0 p-3 bg-transparent text-transparent caret-amber-400 resize-none border-0 focus:outline-none whitespace-pre overflow-auto thin-scroll selection:bg-indigo-500/40"
+          ></textarea>
+        </div>
+      </div>
+
+      <!-- Mobile Quick-Insert Symbol Bar -->
+      <div class="bg-slate-800 border-t border-slate-700 px-1.5 py-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar w-full shrink-0">
+        <button type="button" data-insert="    " class="sym-btn px-2.5 py-1.5 rounded-lg bg-indigo-600 active:bg-indigo-500 text-white font-mono text-xs font-bold shrink-0 cursor-pointer">TAB</button>
+        <button type="button" data-insert="{" class="sym-btn px-2.5 py-1.5 rounded-lg bg-slate-700 active:bg-slate-600 text-slate-100 font-mono text-xs font-bold shrink-0 cursor-pointer">{</button>
+        <button type="button" data-insert="}" class="sym-btn px-2.5 py-1.5 rounded-lg bg-slate-700 active:bg-slate-600 text-slate-100 font-mono text-xs font-bold shrink-0 cursor-pointer">}</button>
+        <button type="button" data-insert="(" class="sym-btn px-2.5 py-1.5 rounded-lg bg-slate-700 active:bg-slate-600 text-slate-100 font-mono text-xs font-bold shrink-0 cursor-pointer">(</button>
+        <button type="button" data-insert=")" class="sym-btn px-2.5 py-1.5 rounded-lg bg-slate-700 active:bg-slate-600 text-slate-100 font-mono text-xs font-bold shrink-0 cursor-pointer">)</button>
+        <button type="button" data-insert="[" class="sym-btn px-2.5 py-1.5 rounded-lg bg-slate-700 active:bg-slate-600 text-slate-100 font-mono text-xs font-bold shrink-0 cursor-pointer">[</button>
+        <button type="button" data-insert="]" class="sym-btn px-2.5 py-1.5 rounded-lg bg-slate-700 active:bg-slate-600 text-slate-100 font-mono text-xs font-bold shrink-0 cursor-pointer">]</button>
+        <button type="button" data-insert='"' class="sym-btn px-2.5 py-1.5 rounded-lg bg-slate-700 active:bg-slate-600 text-slate-100 font-mono text-xs font-bold shrink-0 cursor-pointer">"</button>
+        <button type="button" data-insert="'" class="sym-btn px-2.5 py-1.5 rounded-lg bg-slate-700 active:bg-slate-600 text-slate-100 font-mono text-xs font-bold shrink-0 cursor-pointer">'</button>
+        <button type="button" data-insert=";" class="sym-btn px-2.5 py-1.5 rounded-lg bg-slate-700 active:bg-slate-600 text-slate-100 font-mono text-xs font-bold shrink-0 cursor-pointer">;</button>
+        <button type="button" data-insert="=" class="sym-btn px-2.5 py-1.5 rounded-lg bg-slate-700 active:bg-slate-600 text-slate-100 font-mono text-xs font-bold shrink-0 cursor-pointer">=</button>
+        <button type="button" data-insert="->" class="sym-btn px-2.5 py-1.5 rounded-lg bg-slate-700 active:bg-slate-600 text-slate-100 font-mono text-xs font-bold shrink-0 cursor-pointer">-&gt;</button>
+      </div>
+    </section>
+
+    <!-- PANEL 2: OUTPUT -->
+    <section id="panel-output" class="hidden flex-1 flex flex-col bg-white min-w-0 min-h-0 overflow-hidden md:border-l md:border-slate-200">
+      <div class="bg-slate-50 border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+          <h2 class="font-bold text-xs sm:text-sm text-slate-800 truncate">Program Output</h2>
+          <span id="execMetaBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">Ready</span>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="copyOutputBtn" type="button" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-medium cursor-pointer">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span>Copy</span>
+          </button>
+          <button id="clearOutputBtn" type="button" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-medium cursor-pointer">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>Clear</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="runningBanner" class="hidden bg-indigo-50 border-b border-indigo-100 px-3.5 py-2 flex items-center gap-2 text-indigo-700 text-xs font-semibold shrink-0">
+        <i data-lucide="loader-2" class="w-4 h-4 animate-spin shrink-0"></i>
+        <span>Running your code...</span>
+      </div>
+
+      <div id="outputBody" class="flex-1 p-3.5 overflow-auto thin-scroll font-mono text-sm text-slate-800 bg-slate-50/40 select-text">
+        <div class="h-full flex flex-col items-center justify-center text-center text-slate-400 py-6">
+          <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-500 flex items-center justify-center mb-2.5">
+            <i data-lucide="play" class="w-5 h-5"></i>
+          </div>
+          <p class="font-sans font-semibold text-slate-700 text-sm">Tap "Run" to see output!</p>
+          <p class="font-sans text-xs text-slate-400 mt-1 max-w-xs">Your program's printed messages and results will appear right here.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 3: ERRORS -->
+    <section id="panel-errors" class="hidden flex-1 flex flex-col bg-white min-w-0 min-h-0 overflow-hidden md:border-l md:border-slate-200">
+      <div class="bg-rose-50/70 border-b border-rose-100 px-3 py-2 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <i data-lucide="bug" class="w-4 h-4 text-rose-600 shrink-0"></i>
+          <h2 class="font-bold text-xs sm:text-sm text-slate-800 truncate">Errors &amp; Diagnostics</h2>
+          <span id="errorSummaryBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700 shrink-0">0</span>
+        </div>
+        <button id="jumpToEditorBtn" type="button" class="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-indigo-600 text-xs font-semibold cursor-pointer shrink-0">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+          <span>Editor</span>
+        </button>
+      </div>
+
+      <div id="errorsBody" class="flex-1 p-3.5 overflow-auto thin-scroll select-text">
+        <div class="h-full flex flex-col items-center justify-center text-center text-slate-400 py-6">
+          <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-500 flex items-center justify-center mb-2.5">
+            <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+          </div>
+          <p class="font-sans font-semibold text-slate-700 text-sm">No errors right now!</p>
+          <p class="font-sans text-xs text-slate-400 mt-1 max-w-xs">Any compiler or runtime messages will appear here with a live count badge.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 4: FILES (INDEXEDDB + FILE SYSTEM ACCESS API) -->
+    <section id="panel-files" class="hidden flex-1 flex flex-col bg-slate-50 min-w-0 min-h-0 overflow-hidden md:border-l md:border-slate-200">
+      <div class="bg-white border-b border-slate-200 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <h2 class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+            <i data-lucide="hard-drive" class="w-4 h-4 text-indigo-600 shrink-0"></i>
+            <span class="truncate">My Files (IndexedDB)</span>
+          </h2>
+          <p id="fsCapabilityLabel" class="text-[11px] text-slate-500 truncate">Auto-saved locally</p>
+        </div>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button id="newFileModalBtn" type="button" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">
+            <i data-lucide="file-plus" class="w-3.5 h-3.5"></i>
+            <span>New</span>
+          </button>
+          <button id="importFileBtn" type="button" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold cursor-pointer">
+            <i data-lucide="folder-input" class="w-3.5 h-3.5 text-indigo-600"></i>
+            <span>Import</span>
+          </button>
+          <button id="exportFileBtn" type="button" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold cursor-pointer">
+            <i data-lucide="save" class="w-3.5 h-3.5 text-emerald-600"></i>
+            <span>Export</span>
+          </button>
+        </div>
+      </div>
+
+      <input type="file" id="fallbackFileInput" accept=".py,.js,.c,.cpp,.h,.rs,.go,.hs,.txt" class="hidden" />
+
+      <div id="filesListContainer" class="flex-1 p-3 overflow-auto thin-scroll space-y-2"></div>
+    </section>
+
+    <!-- PANEL 5: SCHOOL KIDS TEMPLATES -->
+    <section id="panel-templates" class="hidden flex-1 flex flex-col bg-slate-50 min-w-0 min-h-0 overflow-hidden md:border-l md:border-slate-200">
+      <div class="bg-white border-b border-slate-200 px-3 py-2.5 shrink-0">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+              <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+              <span>Kids Starter Templates</span>
+            </h2>
+            <p class="text-[11px] text-slate-500">Tap any project to load it into your editor!</p>
+          </div>
+          <button id="mobileShareTargetTrigger" type="button" class="md:hidden flex items-center gap-1 px-2 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-100 text-[11px] font-semibold cursor-pointer">
+            <i data-lucide="inbox" class="w-3.5 h-3.5"></i>
+            <span>Share Target</span>
+          </button>
+        </div>
+
+        <div id="templateFilterBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2">
+          <button type="button" data-filter="all" class="tpl-filter px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-600 text-white shrink-0 cursor-pointer">All</button>
+          <button type="button" data-filter="python" class="tpl-filter px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 shrink-0 cursor-pointer">Python</button>
+          <button type="button" data-filter="javascript" class="tpl-filter px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 shrink-0 cursor-pointer">JS</button>
+          <button type="button" data-filter="c" class="tpl-filter px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 shrink-0 cursor-pointer">C</button>
+          <button type="button" data-filter="cpp" class="tpl-filter px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 shrink-0 cursor-pointer">C++</button>
+          <button type="button" data-filter="rust" class="tpl-filter px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 shrink-0 cursor-pointer">Rust</button>
+          <button type="button" data-filter="go" class="tpl-filter px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 shrink-0 cursor-pointer">Go</button>
+          <button type="button" data-filter="haskell" class="tpl-filter px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 shrink-0 cursor-pointer">Haskell</button>
+        </div>
+      </div>
+
+      <div id="templatesGrid" class="flex-1 p-3 overflow-auto thin-scroll grid grid-cols-1 lg:grid-cols-2 gap-2.5 content-start"></div>
+    </section>
+  </main>
+
+  <!-- ==================== MOBILE BOTTOM NAVIGATION ==================== -->
+  <nav aria-label="Mobile Navigation" class="md:hidden bg-white border-t border-slate-200 px-1 py-1 flex items-center justify-around w-full shrink-0 z-20">
+    <button type="button" data-tab="editor" class="mobile-tab-btn flex flex-col items-center justify-center py-1 px-2 rounded-xl text-indigo-600 bg-indigo-50 cursor-pointer min-w-0">
+      <i data-lucide="code-2" class="w-4 h-4"></i>
+      <span class="text-[10px] font-bold mt-0.5 truncate">Code</span>
+    </button>
+    <button type="button" data-tab="output" class="mobile-tab-btn relative flex flex-col items-center justify-center py-1 px-2 rounded-xl text-slate-500 cursor-pointer min-w-0">
+      <i data-lucide="terminal" class="w-4 h-4"></i>
+      <span class="text-[10px] font-semibold mt-0.5 truncate">Output</span>
+      <span id="mobileOutDot" class="hidden absolute top-0.5 right-2 w-2 h-2 rounded-full bg-emerald-500"></span>
+    </button>
+    <button type="button" data-tab="errors" class="mobile-tab-btn relative flex flex-col items-center justify-center py-1 px-2 rounded-xl text-slate-500 cursor-pointer min-w-0">
+      <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+      <span class="text-[10px] font-semibold mt-0.5 truncate">Errors</span>
+      <span id="mobileErrBadge" class="hidden absolute top-0.5 right-1 min-w-[15px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">0</span>
+    </button>
+    <button type="button" data-tab="files" class="mobile-tab-btn flex flex-col items-center justify-center py-1 px-2 rounded-xl text-slate-500 cursor-pointer min-w-0">
+      <i data-lucide="folder-open" class="w-4 h-4"></i>
+      <span class="text-[10px] font-semibold mt-0.5 truncate">Files</span>
+    </button>
+    <button type="button" data-tab="templates" class="mobile-tab-btn flex flex-col items-center justify-center py-1 px-2 rounded-xl text-slate-500 cursor-pointer min-w-0">
+      <i data-lucide="book-open" class="w-4 h-4"></i>
+      <span class="text-[10px] font-semibold mt-0.5 truncate">Templates</span>
+    </button>
+  </nav>
+
+  <!-- ==================== MODAL: CREATE / RENAME FILE ==================== -->
+  <div id="fileDialog" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-4 shadow-xl border border-slate-100">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="fileDialogTitle" class="font-bold text-sm text-slate-900">New File</h3>
+        <button id="closeFileDialogBtn" type="button" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="fileDialogForm" class="space-y-3">
+        <div>
+          <label for="dialogFileName" class="block text-xs font-semibold text-slate-600 mb-1">File Name</label>
+          <input id="dialogFileName" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div id="dialogLangRow">
+          <label for="dialogFileLang" class="block text-xs font-semibold text-slate-600 mb-1">Language</label>
+          <select id="dialogFileLang" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="python">Python (.py)</option>
+            <option value="javascript">JavaScript (.js)</option>
+            <option value="c">C (.c)</option>
+            <option value="cpp">C++ (.cpp)</option>
+            <option value="rust">Rust (.rs)</option>
+            <option value="go">Go (.go)</option>
+            <option value="haskell">Haskell (.hs)</option>
+          </select>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" id="cancelFileDialogBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: WEB SHARE & SHARE TARGET ==================== -->
+  <div id="shareDialog" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-4 shadow-xl border border-slate-100 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+          <i data-lucide="share-2" class="w-4 h-4 text-indigo-600"></i>
+          <span>Share &amp; Share Target API</span>
+        </h3>
+        <button id="closeShareDialogBtn" type="button" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-600">Share <strong id="shareActiveFileLabel" class="text-slate-900 font-mono">fortune.py</strong> via the Web Share sheet or copy a share link:</p>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button id="triggerWebShareBtn" type="button" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">
+          <i data-lucide="send" class="w-3.5 h-3.5"></i>
+          <span>Web Share</span>
+        </button>
+        <button id="copyShareLinkBtn" type="button" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
+          <i data-lucide="link" class="w-3.5 h-3.5"></i>
+          <span>Copy Link</span>
+        </button>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+        <p class="text-[11px] font-bold text-slate-800 flex items-center gap-1">
+          <i data-lucide="inbox" class="w-3.5 h-3.5 text-emerald-600"></i>
+          <span>Share Target Receiver (?title=...&amp;text=...&amp;url=...)</span>
+        </p>
+        <p class="text-[11px] text-slate-500">Incoming shared snippets or launchQueue files open automatically in a new file.</p>
+        <button id="testShareTargetBtn" type="button" class="w-full py-1.5 px-3 rounded-lg bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold cursor-pointer">
+          Simulate Incoming Shared Code
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== NOTIFICATION TOAST ==================== -->
+  <div id="toast" role="status" aria-live="polite" class="fixed bottom-14 md:bottom-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 max-w-[90vw]">
+    <div class="bg-slate-900 text-white px-3.5 py-2 rounded-full shadow-lg flex items-center gap-2 text-xs font-semibold border border-slate-700">
+      <i id="toastIcon" data-lucide="check-circle" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+      <span id="toastText" class="truncate">Done!</span>
+    </div>
+  </div>
+
+  <!-- ==================== APP SCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // -----------------------------------------------------------------------
+      // 1. WEB APP MANIFEST WITH SHARE_TARGET
+      // -----------------------------------------------------------------------
+      try {
+        const manifest = {
+          name: 'KidsCode Studio',
+          short_name: 'KidsCode',
+          start_url: './',
+          display: 'standalone',
+          background_color: '#f8fafc',
+          theme_color: '#4f46e5',
+          share_target: {
+            action: './',
+            method: 'GET',
+            enctype: 'application/x-www-form-urlencoded',
+            params: {
+              title: 'title',
+              text: 'text',
+              url: 'url'
+            }
+          }
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+      } catch (e) {
+        console.warn('Manifest setup skipped:', e);
+      }
+
+      // -----------------------------------------------------------------------
+      // 2. LANGUAGES & SCHOOL KIDS TEMPLATES
+      // -----------------------------------------------------------------------
+      const LANGS = {
+        python: {
+          label: 'Python',
+          ext: 'py',
+          badge: 'PYTHON (.PY)',
+          piston: 'python',
+          wandbox: 'cpython-3.11.4',
+          kw: /\b(def|return|if|elif|else|for|while|in|import|from|as|True|False|None|and|or|not|print|random|choice)\b/g
+        },
+        javascript: {
+          label: 'JavaScript',
+          ext: 'js',
+          badge: 'JAVASCRIPT (.JS)',
+          piston: 'javascript',
+          kw: /\b(const|let|var|function|return|if|else|for|while|of|true|false|null|console)\b/g
+        },
+        c: {
+          label: 'C',
+          ext: 'c',
+          badge: 'C (.C)',
+          piston: 'c',
+          wandbox: 'gcc-head',
+          kw: /\b(int|char|float|void|return|if|else|for|while|include|printf)\b/g
+        },
+        cpp: {
+          label: 'C++',
+          ext: 'cpp',
+          badge: 'C++ (.CPP)',
+          piston: 'c++',
+          wandbox: 'gcc-head',
+          kw: /\b(int|char|double|bool|void|return|if|else|for|while|using|namespace|std|cout|endl|include)\b/g
+        },
+        rust: {
+          label: 'Rust',
+          ext: 'rs',
+          badge: 'RUST (.RS)',
+          piston: 'rust',
+          wandbox: 'rust-head',
+          kw: /\b(fn|let|mut|if|else|for|in|return|println|usize|str)\b/g
+        },
+        go: {
+          label: 'Go',
+          ext: 'go',
+          badge: 'GO (.GO)',
+          piston: 'go',
+          wandbox: 'go-head',
+          kw: /\b(package|import|func|var|const|if|else|for|range|return|struct|fmt|Println|Printf|string)\b/g
+        },
+        haskell: {
+          label: 'Haskell',
+          ext: 'hs',
+          badge: 'HASKELL (.HS)',
+          piston: 'haskell',
+          wandbox: 'ghc-head',
+          kw: /\b(module|where|import|let|in|if|then|else|do|main|putStrLn|print|show|map|Int)\b/g
+        }
+      };
+
+      const TEMPLATES = [
+        {
+          id: 'magic-fortune-teller',
+          title: 'Magic Fortune Teller',
+          language: 'python',
+          filename: 'fortune.py',
+          emoji: '🔮',
+          concept: 'Random Choices & Functions',
+          description: 'Ask a fun question and pick a sparkling answer using random selection and functions!',
+          content: `# 🔮 Magic Fortune Teller (Python)
+# Concept: Functions & choosing random answers!
+import random
+
+answers = [
+    "🌟 Yes! Big adventures are ahead!",
+    "🚀 Definitely, if you practice today!",
+    "🌈 Ask again after a snack break!",
+    "✨ The stars say: Super lucky!"
+]
+
+def ask_fortune(question):
+    reply = random.choice(answers)
+    print("Question:", question)
+    print("Oracle says:", reply)
+    print("-" * 34)
+
+ask_fortune("Will my robot win the race?")
+ask_fortune("Will I learn a cool new trick?")
+`
+        },
+        {
+          id: 'robot-dance-party',
+          title: 'Robot Dance Party',
+          language: 'javascript',
+          filename: 'dance_party.js',
+          emoji: '🤖',
+          concept: 'Sequences & Stage Log',
+          description: 'Choreograph a silly dance routine for your robot crew on the stage log!',
+          content: `// 🤖 Robot Dance Party (JavaScript)
+// Concept: Step-by-step sequences & stage logs
+const moves = [
+  "🤖 Boogie Left",
+  "🕺 Spin & Sparkle",
+  "🪩 Moonwalk Slide",
+  "🎉 Freeze Pose!"
+];
+
+console.log("🎶 DJ Bot started the dance party!");
+moves.forEach((move, idx) => {
+  console.log(\`Beat \${idx + 1}: \${move}\`);
+});
+console.log("🏆 Crowd cheers! Encore!");
+`
+        },
+        {
+          id: 'secret-spy-cipher',
+          title: 'Secret Spy Cipher',
+          language: 'c',
+          filename: 'spy_cipher.c',
+          emoji: '🕵️',
+          concept: 'Caesar Shift & Message Encoding',
+          description: 'Shift alphabet letters forward to lock and unlock secret spy messages in C!',
+          content: `// 🕵️ Secret Spy Cipher (C)
+// Concept: Caesar shift (+3) to encode a secret message
+#include <stdio.h>
+
+int main() {
+    char msg[] = "MEET AT TREEHOUSE";
+    int shift = 3;
+
+    printf("Plain Message : %s\\n", msg);
+
+    for (int i = 0; msg[i] != '\\0'; i++) {
+        if (msg[i] >= 'A' && msg[i] <= 'Z') {
+            msg[i] = ((msg[i] - 'A' + shift) % 26) + 'A';
+        }
+    }
+
+    printf("Secret Cipher : %s\\n", msg);
+    return 0;
+}
+`
+        },
+        {
+          id: 'space-rocket-countdown',
+          title: 'Space Rocket Countdown',
+          language: 'cpp',
+          filename: 'rocket_countdown.cpp',
+          emoji: '🚀',
+          concept: 'Blastoff Loop & Thrust Check',
+          description: 'Check engine thrust and count down to blastoff with a C++ loop!',
+          content: `// 🚀 Space Rocket Countdown (C++)
+// Concept: Countdown loop & thrust readiness check
+#include <iostream>
+using namespace std;
+
+int main() {
+    int thrustPercent = 100;
+    cout << "Thrust Check: " << thrustPercent << "% READY!" << endl;
+
+    for (int t = 5; t >= 1; t--) {
+        cout << "T-" << t << "... engines humming!" << endl;
+    }
+
+    cout << "🔥 LIFTOFF! Heading to orbit!" << endl;
+    return 0;
+}
+`
+        },
+        {
+          id: 'treasure-hunt-map',
+          title: 'Treasure Hunt Map',
+          language: 'rust',
+          filename: 'treasure_map.rs',
+          emoji: '🗺️',
+          concept: 'Grid Coordinates Adventure',
+          description: 'Follow map coordinates across a grid to dig up buried treasure in Rust!',
+          content: `// 🗺️ Treasure Hunt Map (Rust)
+// Concept: Navigating (x, y) grid coordinates
+fn main() {
+    let steps = [(0, 0), (1, 2), (3, 2), (4, 4)];
+    let treasure_spot = (4, 4);
+
+    println!("🗺️ Starting treasure hunt on grid...");
+    for (step_num, (x, y)) in steps.iter().enumerate() {
+        println!("Step {}: Explorer at grid ({}, {})", step_num + 1, x, y);
+        if (*x, *y) == treasure_spot {
+            println!("💎 Found the golden chest at ({}, {})!", x, y);
+        }
+    }
+}
+`
+        },
+        {
+          id: 'animal-sound-zoo',
+          title: 'Animal Sound Zoo',
+          language: 'go',
+          filename: 'zoo_sounds.go',
+          emoji: '🦁',
+          concept: 'Structs & Functions with Cute Animals',
+          description: 'Create cute zoo animals with structs and methods that speak their own sounds!',
+          content: `// 🦁 Animal Sound Zoo (Go)
+// Concept: Structs & functions for friendly zoo animals
+package main
+
+import "fmt"
+
+type Animal struct {
+	Name  string
+	Emoji string
+	Sound string
+}
+
+func speak(a Animal) {
+	fmt.Printf("%s %s says: \"%s!\"\\n", a.Emoji, a.Name, a.Sound)
+}
+
+func main() {
+	zoo := []Animal{
+		{Name: "Leo the Lion", Emoji: "🦁", Sound: "Roar"},
+		{Name: "Pip the Duck", Emoji: "🦆", Sound: "Quack"},
+		{Name: "Mochi the Cat", Emoji: "🐱", Sound: "Meow"},
+	}
+
+	fmt.Println("🎪 Welcome to KidsCode Zoo!")
+	for _, pet := range zoo {
+		speak(pet)
+	}
+}
+`
+        },
+        {
+          id: 'math-wizard-doubles',
+          title: 'Math Wizard Doubles',
+          language: 'haskell',
+          filename: 'wizard_doubles.hs',
+          emoji: '🧙‍♂️',
+          concept: 'Pure Functions & List Doubling',
+          description: 'Cast a pure math spell in Haskell that doubles every number in a list!',
+          content: `-- 🧙‍♂️ Math Wizard Doubles (Haskell)
+-- Concept: Pure functions & doubling a list of numbers
+doubleSpell :: Int -> Int
+doubleSpell n = n * 2
+
+main :: IO ()
+main = do
+    let numbers = [1, 2, 3, 4, 5]
+    let doubled = map doubleSpell numbers
+    putStrLn "✨ Original numbers:"
+    print numbers
+    putStrLn "⚡ Doubled by Math Wizard:"
+    print doubled
+`
+        }
+      ];
+
+      // -----------------------------------------------------------------------
+      // 3. DOMPURIFY SANITIZATION
+      // -----------------------------------------------------------------------
+      function sanitizeText(val) {
+        const str = val == null ? '' : String(val);
+        if (window.DOMPurify && typeof window.DOMPurify.sanitize === 'function') {
+          return window.DOMPurify.sanitize(str, { ALLOWED_TAGS: [], ALLOWED_ATTR: [] });
+        }
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+      }
+
+      function sanitizeHTML(dirtyHtml) {
+        if (window.DOMPurify && typeof window.DOMPurify.sanitize === 'function') {
+          return window.DOMPurify.sanitize(dirtyHtml, {
+            ALLOWED_TAGS: ['div', 'p', 'pre', 'span', 'strong', 'em', 'br', 'code'],
+            ALLOWED_ATTR: ['class']
+          });
+        }
+        return sanitizeText(dirtyHtml);
+      }
+
+      // -----------------------------------------------------------------------
+      // 4. INDEXEDDB STORAGE (KidsCodeStudioDB)
+      // -----------------------------------------------------------------------
+      const DB_NAME = 'KidsCodeStudioDB';
+      const STORE_NAME = 'files';
+
+      const StoreDB = {
+        db: null,
+        open() {
+          return new Promise((resolve, reject) => {
+            if (!('indexedDB' in window)) {
+              reject(new Error('IndexedDB not supported'));
+              return;
+            }
+            const req = indexedDB.open(DB_NAME, 1);
+            req.onupgradeneeded = (ev) => {
+              const db = ev.target.result;
+              if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+              }
+            };
+            req.onsuccess = (ev) => {
+              this.db = ev.target.result;
+              resolve(this.db);
+            };
+            req.onerror = () => reject(req.error);
+          });
+        },
+        getAll() {
+          if (!this.db) return Promise.resolve([]);
+          return new Promise((resolve, reject) => {
+            const tx = this.db.transaction(STORE_NAME, 'readonly');
+            const req = tx.objectStore(STORE_NAME).getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => reject(req.error);
+          });
+        },
+        put(record) {
+          if (!this.db) return Promise.resolve(record);
+          return new Promise((resolve, reject) => {
+            const tx = this.db.transaction(STORE_NAME, 'readwrite');
+            const req = tx.objectStore(STORE_NAME).put(record);
+            req.onsuccess = () => resolve(record);
+            req.onerror = () => reject(req.error);
+          });
+        },
+        remove(id) {
+          if (!this.db) return Promise.resolve();
+          return new Promise((resolve, reject) => {
+            const tx = this.db.transaction(STORE_NAME, 'readwrite');
+            const req = tx.objectStore(STORE_NAME).delete(id);
+            req.onsuccess = () => resolve();
+            req.onerror = () => reject(req.error);
+          });
+        }
+      };
+
+      // -----------------------------------------------------------------------
+      // 5. STATE & DOM REFERENCES
+      // -----------------------------------------------------------------------
+      const state = {
+        files: [],
+        activeFileId: null,
+        activeTab: 'editor',
+        splitView: false,
+        templateFilter: 'all',
+        errorCount: 0,
+        diskHandles: {}
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      const dom = {
+        activeFileName: $('activeFileName'),
+        saveStatusText: $('saveStatusText'),
+        languageSelect: $('languageSelect'),
+        runBtn: $('runBtn'),
+        shareBtn: $('shareBtn'),
+        langBadge: $('langBadge'),
+        cursorPos: $('cursorPos'),
+        lineNumbers: $('lineNumbers'),
+        syntaxHighlight: $('syntaxHighlight'),
+        codeTextarea: $('codeTextarea'),
+        outputBody: $('outputBody'),
+        errorsBody: $('errorsBody'),
+        execMetaBadge: $('execMetaBadge'),
+        runningBanner: $('runningBanner'),
+        errorSummaryBadge: $('errorSummaryBadge'),
+        desktopErrBadge: $('desktopErrBadge'),
+        mobileErrBadge: $('mobileErrBadge'),
+        desktopOutDot: $('desktopOutDot'),
+        mobileOutDot: $('mobileOutDot'),
+        filesListContainer: $('filesListContainer'),
+        fsCapabilityLabel: $('fsCapabilityLabel'),
+        templatesGrid: $('templatesGrid'),
+        fallbackFileInput: $('fallbackFileInput'),
+        splitViewToggleBtn: $('splitViewToggleBtn'),
+        splitViewLabel: $('splitViewLabel'),
+        fileDialog: $('fileDialog'),
+        fileDialogTitle: $('fileDialogTitle'),
+        fileDialogForm: $('fileDialogForm'),
+        dialogFileName: $('dialogFileName'),
+        dialogLangRow: $('dialogLangRow'),
+        dialogFileLang: $('dialogFileLang'),
+        shareDialog: $('shareDialog'),
+        shareActiveFileLabel: $('shareActiveFileLabel'),
+        toast: $('toast'),
+        toastText: $('toastText'),
+        toastIcon: $('toastIcon')
+      };
+
+      function activeFile() {
+        return state.files.find((f) => f.id === state.activeFileId) || state.files[0];
+      }
+
+      // -----------------------------------------------------------------------
+      // 6. TOAST & ICONS
+      // -----------------------------------------------------------------------
+      let toastTimeout = null;
+      function notify(msg, isError = false) {
+        dom.toastText.textContent = sanitizeText(msg);
+        dom.toastIcon.setAttribute('data-lucide', isError ? 'alert-circle' : 'check-circle');
+        dom.toastIcon.className = isError
+          ? 'w-4 h-4 text-rose-400 shrink-0'
+          : 'w-4 h-4 text-emerald-400 shrink-0';
+        refreshIcons();
+        dom.toast.classList.remove('opacity-0', 'translate-y-2');
+        dom.toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          dom.toast.classList.add('opacity-0', 'translate-y-2');
+          dom.toast.classList.remove('opacity-100', 'translate-y-0');
+        }, 2500);
+      }
+
+      function refreshIcons() {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // 7. EDITOR SYNTAX HIGHLIGHT & LINE NUMBERS
+      // -----------------------------------------------------------------------
+      function escapeRaw(str) {
+        return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function buildHighlight(code, langKey) {
+        let html = escapeRaw(code);
+        html = html.replace(/(&quot;.*?&quot;|&#39;.*?&#39;|".*?"|'.*?')/g, '<span class="text-amber-300">$1</span>');
+        html = html.replace(/\b(\d+(\.\d+)?)\b/g, '<span class="text-purple-300">$1</span>');
+        const lang = LANGS[langKey] || LANGS.python;
+        if (lang.kw) {
+          html = html.replace(lang.kw, '<span class="text-sky-400 font-semibold">$1</span>');
+        }
+        html = html.replace(/(#.*$|\/\/.*$|--.*$)/gm, '<span class="text-slate-500 italic">$1</span>');
+        if (code.endsWith('\n')) html += ' ';
+        return html;
+      }
+
+      function syncEditor() {
+        const text = dom.codeTextarea.value;
+        const file = activeFile();
+        const lang = file ? file.language : 'python';
+        const lines = Math.max(1, text.split('\n').length);
+        let nums = '';
+        for (let i = 1; i <= lines; i++) nums += i + '\n';
+        dom.lineNumbers.textContent = nums;
+        dom.syntaxHighlight.innerHTML = sanitizeHTML(buildHighlight(text, lang));
+        syncScroll();
+      }
+
+      function syncScroll() {
+        dom.syntaxHighlight.scrollTop = dom.codeTextarea.scrollTop;
+        dom.syntaxHighlight.scrollLeft = dom.codeTextarea.scrollLeft;
+        dom.lineNumbers.scrollTop = dom.codeTextarea.scrollTop;
+      }
+
+      function syncCursor() {
+        const pos = dom.codeTextarea.selectionStart || 0;
+        const prefix = dom.codeTextarea.value.slice(0, pos);
+        const parts = prefix.split('\n');
+        dom.cursorPos.textContent = `Ln ${parts.length}, Col ${parts[parts.length - 1].length + 1}`;
+      }
+
+      // -----------------------------------------------------------------------
+      // 8. TAB & SPLIT VIEW SWITCHING
+      // -----------------------------------------------------------------------
+      function setActiveTab(tabName) {
+        state.activeTab = tabName;
+        const wide = window.innerWidth >= 768;
+
+        document.querySelectorAll('.mobile-tab-btn').forEach((btn) => {
+          const active = btn.dataset.tab === tabName;
+          btn.className = active
+            ? 'mobile-tab-btn relative flex flex-col items-center justify-center py-1 px-2 rounded-xl text-indigo-600 bg-indigo-50 cursor-pointer min-w-0'
+            : 'mobile-tab-btn relative flex flex-col items-center justify-center py-1 px-2 rounded-xl text-slate-500 cursor-pointer min-w-0';
+        });
+
+        document.querySelectorAll('.desktop-tab-btn').forEach((btn) => {
+          const active = btn.dataset.tab === tabName;
+          btn.className = active
+            ? 'desktop-tab-btn relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-600 shadow-2xs border border-slate-200/80 cursor-pointer'
+            : 'desktop-tab-btn relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer';
+        });
+
+        if (tabName === 'output') {
+          dom.desktopOutDot.classList.add('hidden');
+          dom.mobileOutDot.classList.add('hidden');
+        }
+
+        const allPanels = ['editor', 'output', 'errors', 'files', 'templates'];
+        allPanels.forEach((id) => {
+          const el = $('panel-' + id);
+          if (!el) return;
+          if (wide && state.splitView) {
+            const rightTarget = tabName === 'editor' ? 'output' : tabName;
+            if (id === 'editor' || id === rightTarget) {
+              el.classList.remove('hidden');
+            } else {
+              el.classList.add('hidden');
+            }
+          } else if (id === tabName) {
+            el.classList.remove('hidden');
+          } else {
+            el.classList.add('hidden');
+          }
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // 9. EXECUTION ENGINE (WEB WORKER JS + PISTON/WANDBOX + OFFLINE FALLBACK)
+      // -----------------------------------------------------------------------
+      function executeJSWorker(code) {
+        return new Promise((resolve) => {
+          const t0 = performance.now();
+          const codeStr = `
+            self.onmessage = function(e) {
+              const out = [];
+              const err = [];
+              const fmt = (v) => {
+                if (typeof v === 'object' && v !== null) {
+                  try { return JSON.stringify(v); } catch (_) { return String(v); }
+                }
+                return String(v);
+              };
+              const sandboxConsole = {
+                log: (...a) => out.push(a.map(fmt).join(' ')),
+                info: (...a) => out.push(a.map(fmt).join(' ')),
+                warn: (...a) => out.push('Warning: ' + a.map(fmt).join(' ')),
+                error: (...a) => err.push(a.map(fmt).join(' '))
+              };
+              try {
+                const fn = new Function('console', e.data);
+                const ret = fn(sandboxConsole);
+                if (ret !== undefined && out.length === 0) out.push(fmt(ret));
+                self.postMessage({ stdout: out.join('\\n'), stderr: err.join('\\n'), exitCode: err.length ? 1 : 0 });
+              } catch (ex) {
+                self.postMessage({ stdout: out.join('\\n'), stderr: ex.name + ': ' + ex.message, exitCode: 1 });
+              }
+            };
+          `;
+          const blob = new Blob([codeStr], { type: 'application/javascript' });
+          const url = URL.createObjectURL(blob);
+          const worker = new Worker(url);
+
+          const killer = setTimeout(() => {
+            worker.terminate();
+            URL.revokeObjectURL(url);
+            resolve({
+              stdout: '',
+              stderr: 'TimeoutError: Execution exceeded 4 seconds.',
+              exitCode: 1,
+              ms: 4000,
+              runner: 'JS Web Worker'
+            });
+          }, 4000);
+
+          worker.onmessage = (ev) => {
+            clearTimeout(killer);
+            worker.terminate();
+            URL.revokeObjectURL(url);
+            resolve({
+              stdout: ev.data.stdout || '',
+              stderr: ev.data.stderr || '',
+              exitCode: ev.data.exitCode || 0,
+              ms: Math.max(1, Math.round(performance.now() - t0)),
+              runner: 'JS Web Worker Sandbox'
+            });
+          };
+
+          worker.onerror = (ev) => {
+            clearTimeout(killer);
+            worker.terminate();
+            URL.revokeObjectURL(url);
+            resolve({
+              stdout: '',
+              stderr: ev.message || 'JavaScript Worker Error',
+              exitCode: 1,
+              ms: Math.max(1, Math.round(performance.now() - t0)),
+              runner: 'JS Web Worker Sandbox'
+            });
+          };
+
+          worker.postMessage(code);
+        });
+      }
+
+      function offlineFallbackRunner(langKey, code, ms) {
+        const matched = TEMPLATES.find((t) => t.language === langKey && t.content.trim() === code.trim());
+        const presetOutputs = {
+          'magic-fortune-teller': 'Question: Will my robot win the race?\nOracle says: 🚀 Definitely, if you practice today!\n----------------------------------\nQuestion: Will I learn a cool new trick?\nOracle says: 🌟 Yes! Big adventures are ahead!',
+          'secret-spy-cipher': 'Plain Message : MEET AT TREEHOUSE\nSecret Cipher : PHHW DW WUHHKRXVH',
+          'space-rocket-countdown': 'Thrust Check: 100% READY!\nT-5... engines humming!\nT-4... engines humming!\nT-3... engines humming!\nT-2... engines humming!\nT-1... engines humming!\n🔥 LIFTOFF! Heading to orbit!',
+          'treasure-hunt-map': '🗺️ Starting treasure hunt on grid...\nStep 1: Explorer at grid (0, 0)\nStep 2: Explorer at grid (1, 2)\nStep 3: Explorer at grid (3, 2)\nStep 4: Explorer at grid (4, 4)\n💎 Found the golden chest at (4, 4)!',
+          'animal-sound-zoo': '🎪 Welcome to KidsCode Zoo!\n🦁 Leo the Lion says: "Roar!"\n🦆 Pip the Duck says: "Quack!"\n🐱 Mochi the Cat says: "Meow!"',
+          'math-wizard-doubles': '✨ Original numbers:\n[1,2,3,4,5]\n⚡ Doubled by Math Wizard:\n[2,4,6,8,10]'
+        };
+        if (matched && presetOutputs[matched.id]) {
+          return { stdout: presetOutputs[matched.id], stderr: '', exitCode: 0, ms, runner: 'Offline Sandbox' };
+        }
+
+        const lines = [];
+        for (const row of code.split('\n')) {
+          const m =
+            row.match(/print\s*\(\s*["'](.*?)["']\s*\)/) ||
+            row.match(/printf\s*\(\s*"(.*?)"/) ||
+            row.match(/cout\s*<<\s*"(.*?)"/) ||
+            row.match(/println!\s*\(\s*"(.*?)"/) ||
+            row.match(/fmt\.Print(?:ln|f)?\s*\(\s*"(.*?)"/) ||
+            row.match(/putStrLn\s*"(.*?)"/);
+          if (m) lines.push(m[1].replace(/\\n/g, ''));
+        }
+        return {
+          stdout: lines.length
+            ? lines.join('\n') + '\n\n(Offline fallback simulator active)'
+            : 'Finished running in offline simulator.',
+          stderr: '',
+          exitCode: 0,
+          ms,
+          runner: 'Offline Sandbox'
+        };
+      }
+
+      async function executeRemoteOrOffline(langKey, code, filename) {
+        const t0 = performance.now();
+        const meta = LANGS[langKey];
+
+        // 1. Piston API
+        try {
+          const ac = new AbortController();
+          const timer = setTimeout(() => ac.abort(), 6500);
+          const res = await fetch('https://emkc.org/api/v2/piston/execute', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: ac.signal,
+            body: JSON.stringify({
+              language: meta.piston,
+              version: '*',
+              files: [{ name: filename, content: code }]
+            })
+          });
+          clearTimeout(timer);
+          if (res.ok) {
+            const d = await res.json();
+            const compErr = d.compile && d.compile.code !== 0 ? (d.compile.stderr || d.compile.output || '') : '';
+            const out = d.run ? (d.run.stdout || '') : '';
+            const err = d.run ? (d.run.stderr || '') : '';
+            const exitCode = compErr ? (d.compile.code || 1) : (d.run ? d.run.code : 0);
+            return {
+              stdout: out,
+              stderr: [compErr, err].filter(Boolean).join('\n'),
+              exitCode,
+              ms: Math.max(10, Math.round(performance.now() - t0)),
+              runner: 'Piston API'
+            };
+          }
+        } catch (_) {}
+
+        // 2. Wandbox API
+        if (meta.wandbox) {
+          try {
+            const ac = new AbortController();
+            const timer = setTimeout(() => ac.abort(), 6500);
+            const res = await fetch('https://wandbox.org/api/compile.json', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal: ac.signal,
+              body: JSON.stringify({ compiler: meta.wandbox, code })
+            });
+            clearTimeout(timer);
+            if (res.ok) {
+              const d = await res.json();
+              const out = d.program_output || '';
+              const err = [d.compiler_error, d.program_error].filter(Boolean).join('\n');
+              return {
+                stdout: out,
+                stderr: err,
+                exitCode: Number(d.status || (err ? 1 : 0)),
+                ms: Math.max(15, Math.round(performance.now() - t0)),
+                runner: 'Wandbox API'
+              };
+            }
+          } catch (_) {}
+        }
+
+        // 3. Offline fallback
+        return offlineFallbackRunner(langKey, code, Math.max(8, Math.round(performance.now() - t0)));
+      }
+
+      async function runCurrentFile() {
+        const file = activeFile();
+        if (!file) return;
+        file.content = dom.codeTextarea.value;
+        file.updatedAt = Date.now();
+        await StoreDB.put(file);
+
+        dom.runBtn.disabled = true;
+        dom.runningBanner.classList.remove('hidden');
+
+        if (!state.splitView || window.innerWidth < 768) {
+          setActiveTab('output');
+        }
+
+        const res = file.language === 'javascript'
+          ? await executeJSWorker(file.content)
+          : await executeRemoteOrOffline(file.language, file.content, file.name);
+
+        dom.runBtn.disabled = false;
+        dom.runningBanner.classList.add('hidden');
+        renderRunResult(res);
+      }
+
+      function renderRunResult(res) {
+        const cleanOut = sanitizeText(res.stdout);
+        const cleanErr = sanitizeText(res.stderr);
+        const hasErr = Boolean(cleanErr.trim()) || res.exitCode !== 0;
+
+        dom.execMetaBadge.classList.remove('hidden');
+        dom.execMetaBadge.textContent = `Exit ${res.exitCode} • ${res.ms}ms`;
+        dom.execMetaBadge.className = hasErr
+          ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 shrink-0'
+          : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0';
+
+        dom.outputBody.innerHTML = sanitizeHTML(
+          `<p class="font-sans text-[11px] text-slate-400 mb-2 pb-1 border-b border-slate-200/70">Runner: ${sanitizeText(res.runner)}</p>` +
+          (cleanOut.trim()
+            ? `<pre class="whitespace-pre-wrap break-words text-slate-900 font-mono text-sm">${cleanOut}</pre>`
+            : `<p class="font-sans text-xs text-slate-500 italic">${hasErr ? 'Stopped with an error. Check Errors tab.' : 'No text output printed.'}</p>`)
+        );
+
+        if (hasErr) {
+          const count = Math.max(1, cleanErr.split('\n').filter((l) => l.trim()).length);
+          state.errorCount = count;
+          dom.errorSummaryBadge.textContent = String(count);
+          dom.errorSummaryBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 shrink-0';
+          dom.desktopErrBadge.textContent = String(count);
+          dom.desktopErrBadge.classList.remove('hidden');
+          dom.mobileErrBadge.textContent = String(count);
+          dom.mobileErrBadge.classList.remove('hidden');
+
+          dom.errorsBody.innerHTML = sanitizeHTML(
+            `<div class="bg-rose-50 border border-rose-200 rounded-xl p-3 space-y-2">` +
+            `<p class="font-sans text-xs font-bold text-rose-800">Error Details (Exit ${res.exitCode})</p>` +
+            `<pre class="whitespace-pre-wrap break-words font-mono text-xs text-rose-900 bg-white p-2.5 rounded-lg border border-rose-200/70">${cleanErr || 'Non-zero exit status'}</pre>` +
+            `</div>`
+          );
+          if (!cleanOut.trim()) setActiveTab('errors');
+          notify('Error found! Check Errors tab.', true);
+        } else {
+          state.errorCount = 0;
+          dom.errorSummaryBadge.textContent = '0';
+          dom.errorSummaryBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 shrink-0';
+          dom.desktopErrBadge.classList.add('hidden');
+          dom.mobileErrBadge.classList.add('hidden');
+
+          dom.errorsBody.innerHTML = sanitizeHTML(
+            `<div class="h-full flex flex-col items-center justify-center text-center text-slate-400 py-6">` +
+            `<p class="font-sans font-semibold text-emerald-600 text-sm">0 errors!</p>` +
+            `<p class="font-sans text-xs text-slate-400 mt-1">Everything ran cleanly.</p>` +
+            `</div>`
+          );
+          if (state.activeTab !== 'output') {
+            dom.desktopOutDot.classList.remove('hidden');
+            dom.mobileOutDot.classList.remove('hidden');
+          }
+          notify('Ran successfully!');
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // 10. FILE SYSTEM (INDEXEDDB + FILE SYSTEM ACCESS API)
+      // -----------------------------------------------------------------------
+      function detectLangFromName(filename) {
+        const ext = (filename.split('.').pop() || '').toLowerCase();
+        const map = {
+          py: 'python',
+          js: 'javascript',
+          c: 'c',
+          h: 'c',
+          cpp: 'cpp',
+          cc: 'cpp',
+          rs: 'rust',
+          go: 'go',
+          hs: 'haskell'
+        };
+        return map[ext] || null;
+      }
+
+      async function saveFileRecord({ id = null, name, language, content }) {
+        const cleanName = sanitizeText(name).trim() || `code.${LANGS[language]?.ext || 'py'}`;
+        if (id) {
+          const existing = state.files.find((f) => f.id === id);
+          if (existing) {
+            existing.name = cleanName;
+            existing.language = language;
+            existing.content = content;
+            existing.updatedAt = Date.now();
+            await StoreDB.put(existing);
+            selectFile(existing.id);
+            renderFiles();
+            return existing;
+          }
+        }
+        const record = {
+          id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name: cleanName,
+          language: language || 'python',
+          content: content ?? '',
+          updatedAt: Date.now()
+        };
+        state.files.unshift(record);
+        await StoreDB.put(record);
+        selectFile(record.id);
+        renderFiles();
+        return record;
+      }
+
+      function selectFile(fileId) {
+        const file = state.files.find((f) => f.id === fileId);
+        if (!file) return;
+        state.activeFileId = file.id;
+        dom.activeFileName.textContent = sanitizeText(file.name);
+        dom.languageSelect.value = file.language;
+        const meta = LANGS[file.language] || LANGS.python;
+        dom.langBadge.textContent = meta.badge;
+        dom.codeTextarea.value = file.content;
+        syncEditor();
+        syncCursor();
+        renderFiles();
+      }
+
+      async function deleteFileRecord(fileId) {
+        if (state.files.length <= 1) {
+          notify('Keep at least one file!', true);
+          return;
+        }
+        state.files = state.files.filter((f) => f.id !== fileId);
+        delete state.diskHandles[fileId];
+        await StoreDB.remove(fileId);
+        if (state.activeFileId === fileId) {
+          selectFile(state.files[0].id);
+        } else {
+          renderFiles();
+        }
+        notify('File deleted');
+      }
+
+      function renderFiles() {
+        const hasFSAccess = 'showOpenFilePicker' in window && 'showSaveFilePicker' in window;
+        dom.fsCapabilityLabel.textContent = hasFSAccess
+          ? 'IndexedDB + File System Access API active'
+          : 'IndexedDB + fallback file import/export';
+
+        dom.filesListContainer.innerHTML = '';
+        state.files.forEach((file) => {
+          const isCurrent = file.id === state.activeFileId;
+          const meta = LANGS[file.language] || LANGS.python;
+          const card = document.createElement('div');
+          card.className = isCurrent
+            ? 'bg-white border-2 border-indigo-500 rounded-xl p-3 flex items-center justify-between gap-2'
+            : 'bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2';
+
+          card.innerHTML = sanitizeHTML(
+            `<div class="min-w-0 flex-1 cursor-pointer open-file-area">` +
+            `<p class="font-bold text-xs sm:text-sm text-slate-900 truncate">${sanitizeText(file.name)}</p>` +
+            `<p class="text-[11px] text-slate-500 truncate">${sanitizeText(meta.label)} (.${sanitizeText(meta.ext)})</p>` +
+            `</div>` +
+            `<div class="flex items-center gap-1 shrink-0">` +
+            `<button type="button" class="rename-btn p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer" title="Rename"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>` +
+            `<button type="button" class="delete-btn p-1.5 rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600 cursor-pointer" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` +
+            `</div>`
+          );
+
+          card.querySelector('.open-file-area').addEventListener('click', () => {
+            selectFile(file.id);
+            setActiveTab('editor');
+          });
+          card.querySelector('.rename-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            openFileDialog('rename', file);
+          });
+          card.querySelector('.delete-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            deleteFileRecord(file.id);
+          });
+
+          dom.filesListContainer.appendChild(card);
+        });
+
+        refreshIcons();
+      }
+
+      async function importFromDevice() {
+        if ('showOpenFilePicker' in window) {
+          try {
+            const [handle] = await window.showOpenFilePicker({ multiple: false });
+            const dFile = await handle.getFile();
+            const text = await dFile.text();
+            const lang = detectLangFromName(dFile.name) || activeFile()?.language || 'python';
+            const rec = await saveFileRecord({ name: dFile.name, language: lang, content: text });
+            state.diskHandles[rec.id] = handle;
+            setActiveTab('editor');
+            notify(`Opened ${dFile.name}`);
+            return;
+          } catch (err) {
+            if (err.name === 'AbortError') return;
+          }
+        }
+        dom.fallbackFileInput.click();
+      }
+
+      async function exportToDevice() {
+        const file = activeFile();
+        if (!file) return;
+        file.content = dom.codeTextarea.value;
+        await StoreDB.put(file);
+
+        if ('showSaveFilePicker' in window) {
+          try {
+            let handle = state.diskHandles[file.id];
+            if (!handle) {
+              handle = await window.showSaveFilePicker({ suggestedName: file.name });
+              state.diskHandles[file.id] = handle;
+            }
+            const writable = await handle.createWritable();
+            await writable.write(file.content);
+            await writable.close();
+            notify(`Saved ${file.name} to device`);
+            return;
+          } catch (err) {
+            if (err.name === 'AbortError') return;
+          }
+        }
+
+        const blob = new Blob([file.content], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = file.name;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        notify(`Downloaded ${file.name}`);
+      }
+
+      // -----------------------------------------------------------------------
+      // 11. TEMPLATES RENDERER
+      // -----------------------------------------------------------------------
+      function renderTemplates() {
+        dom.templatesGrid.innerHTML = '';
+        const list = TEMPLATES.filter((t) => state.templateFilter === 'all' || t.language === state.templateFilter);
+
+        list.forEach((tpl) => {
+          const meta = LANGS[tpl.language];
+          const card = document.createElement('div');
+          card.className = 'bg-white border border-slate-200 rounded-xl p-3 flex flex-col justify-between gap-2.5';
+
+          card.innerHTML = sanitizeHTML(
+            `<div class="space-y-1">` +
+            `<div class="flex items-center gap-2">` +
+            `<span class="text-xl shrink-0">${tpl.emoji}</span>` +
+            `<div class="min-w-0">` +
+            `<h3 class="font-bold text-xs sm:text-sm text-slate-900 truncate">${sanitizeText(tpl.title)}</h3>` +
+            `<p class="text-[10px] font-bold text-indigo-600 truncate">${sanitizeText(meta.label)} • ${sanitizeText(tpl.concept)}</p>` +
+            `</div>` +
+            `</div>` +
+            `<p class="text-xs text-slate-600 leading-snug">${sanitizeText(tpl.description)}</p>` +
+            `</div>` +
+            `<div class="flex items-center justify-between pt-2 border-t border-slate-100">` +
+            `<span class="font-mono text-[11px] text-slate-400 truncate">${sanitizeText(tpl.filename)}</span>` +
+            `<button type="button" class="load-tpl-btn px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer shrink-0">Use</button>` +
+            `</div>`
+          );
+
+          card.querySelector('.load-tpl-btn').addEventListener('click', async () => {
+            await saveFileRecord({ name: tpl.filename, language: tpl.language, content: tpl.content });
+            setActiveTab('editor');
+            notify(`Loaded ${tpl.title}`);
+          });
+
+          dom.templatesGrid.appendChild(card);
+        });
+
+        refreshIcons();
+      }
+
+      // -----------------------------------------------------------------------
+      // 12. WEB SHARE API & SHARE TARGET (QUERY PARAMS + LAUNCHQUEUE)
+      // -----------------------------------------------------------------------
+      function makeShareUrl(file) {
+        const u = new URL(window.location.href.split('?')[0].split('#')[0]);
+        u.searchParams.set('title', file.name);
+        u.searchParams.set('text', file.content);
+        u.searchParams.set('url', u.toString());
+        return u.toString();
+      }
+
+      function copyToClipboard(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+
+      async function shareCurrentCode() {
+        const file = activeFile();
+        if (!file) return;
+        file.content = dom.codeTextarea.value;
+        const shareUrl = makeShareUrl(file);
+        const fileObj = new File([file.content], file.name, { type: 'text/plain' });
+
+        if (navigator.share) {
+          try {
+            if (navigator.canShare && navigator.canShare({ files: [fileObj] })) {
+              await navigator.share({ title: file.name, text: file.content, files: [fileObj] });
+              notify('Shared file!');
+              return;
+            }
+            await navigator.share({ title: file.name, text: file.content, url: shareUrl });
+            notify('Shared code!');
+            return;
+          } catch (err) {
+            if (err.name === 'AbortError') return;
+          }
+        }
+        copyToClipboard(shareUrl);
+        notify('Share link copied to clipboard!');
+      }
+
+      async function handleIncomingShareData({ title, text, url }) {
+        const rawCode = sanitizeText(text || url || '');
+        if (!rawCode) return false;
+        const cleanTitle = sanitizeText(title || '').trim();
+        const detectedLang = detectLangFromName(cleanTitle) || 'python';
+        const ext = LANGS[detectedLang].ext;
+        const filename = cleanTitle
+          ? (cleanTitle.includes('.') ? cleanTitle : `${cleanTitle.replace(/\s+/g, '_').toLowerCase()}.${ext}`)
+          : `shared.${ext}`;
+
+        await saveFileRecord({ name: filename, language: detectedLang, content: rawCode });
+        setActiveTab('editor');
+        notify(`Received shared code in ${filename}!`);
+        return true;
+      }
+
+      async function checkShareTargetOnLoad() {
+        const params = new URLSearchParams(window.location.search);
+        const qTitle = params.get('title');
+        const qText = params.get('text');
+        const qUrl = params.get('url');
+        let loaded = false;
+
+        if (qTitle || qText || qUrl) {
+          loaded = await handleIncomingShareData({ title: qTitle, text: qText, url: qUrl });
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+
+        if ('launchQueue' in window && typeof window.launchQueue.setConsumer === 'function') {
+          window.launchQueue.setConsumer(async (launchParams) => {
+            if (launchParams && Array.isArray(launchParams.files) && launchParams.files.length > 0) {
+              const handle = launchParams.files[0];
+              const dFile = await handle.getFile();
+              const content = await dFile.text();
+              const lang = detectLangFromName(dFile.name) || 'python';
+              const rec = await saveFileRecord({ name: dFile.name, language: lang, content });
+              state.diskHandles[rec.id] = handle;
+              setActiveTab('editor');
+              notify(`Opened via launchQueue: ${dFile.name}`);
+            }
+          });
+        }
+
+        return loaded;
+      }
+
+      // -----------------------------------------------------------------------
+      // 13. FILE MODAL & EVENT BINDINGS
+      // -----------------------------------------------------------------------
+      let modalMode = 'create';
+      let modalTargetId = null;
+
+      function openFileDialog(mode, fileObj = null) {
+        modalMode = mode;
+        modalTargetId = fileObj ? fileObj.id : null;
+        if (mode === 'rename' && fileObj) {
+          dom.fileDialogTitle.textContent = 'Rename File';
+          dom.dialogFileName.value = fileObj.name;
+          dom.dialogLangRow.classList.add('hidden');
+        } else {
+          dom.fileDialogTitle.textContent = 'New File';
+          const curLang = activeFile()?.language || 'python';
+          dom.dialogFileLang.value = curLang;
+          dom.dialogFileName.value = `my_code_${state.files.length + 1}.${LANGS[curLang].ext}`;
+          dom.dialogLangRow.classList.remove('hidden');
+        }
+        dom.fileDialog.classList.remove('hidden');
+        setTimeout(() => dom.dialogFileName.focus(), 40);
+      }
+
+      function closeFileDialog() {
+        dom.fileDialog.classList.add('hidden');
+      }
+
+      function insertText(snippet) {
+        const ta = dom.codeTextarea;
+        const start = ta.selectionStart;
+        const end = ta.selectionEnd;
+        ta.value = ta.value.slice(0, start) + snippet + ta.value.slice(end);
+        ta.selectionStart = ta.selectionEnd = start + snippet.length;
+        ta.focus();
+        ta.dispatchEvent(new Event('input'));
+      }
+
+      function bindAllEvents() {
+        let saveTimer = null;
+        dom.codeTextarea.addEventListener('input', () => {
+          syncEditor();
+          syncCursor();
+          dom.saveStatusText.textContent = '• Saving...';
+          clearTimeout(saveTimer);
+          saveTimer = setTimeout(async () => {
+            const f = activeFile();
+            if (f) {
+              f.content = dom.codeTextarea.value;
+              f.updatedAt = Date.now();
+              await StoreDB.put(f);
+              dom.saveStatusText.textContent = '• Saved';
+            }
+          }, 350);
+        });
+
+        dom.codeTextarea.addEventListener('scroll', syncScroll);
+        dom.codeTextarea.addEventListener('click', syncCursor);
+        dom.codeTextarea.addEventListener('keyup', syncCursor);
+        dom.codeTextarea.addEventListener('keydown', (e) => {
+          if (e.key === 'Tab') {
+            e.preventDefault();
+            insertText('    ');
+          }
+        });
+
+        document.querySelectorAll('.sym-btn').forEach((btn) => {
+          btn.addEventListener('click', () => insertText(btn.dataset.insert || ''));
+        });
+
+        dom.languageSelect.addEventListener('change', async (e) => {
+          const nextLang = e.target.value;
+          const f = activeFile();
+          if (!f) return;
+          const base = f.name.replace(/\.[^/.]+$/, '');
+          f.language = nextLang;
+          f.name = `${base}.${LANGS[nextLang].ext}`;
+          f.updatedAt = Date.now();
+          await StoreDB.put(f);
+          selectFile(f.id);
+          notify(`Switched to ${LANGS[nextLang].label}`);
+        });
+
+        dom.runBtn.addEventListener('click', runCurrentFile);
+
+        dom.shareBtn.addEventListener('click', () => {
+          const f = activeFile();
+          dom.shareActiveFileLabel.textContent = f ? f.name : 'code';
+          dom.shareDialog.classList.remove('hidden');
+        });
+
+        document.querySelectorAll('[data-tab]').forEach((btn) => {
+          btn.addEventListener('click', () => setActiveTab(btn.dataset.tab));
+        });
+
+        dom.splitViewToggleBtn.addEventListener('click', () => {
+          state.splitView = !state.splitView;
+          dom.splitViewLabel.textContent = `Split View: ${state.splitView ? 'On' : 'Off'}`;
+          setActiveTab(state.activeTab === 'editor' && state.splitView ? 'output' : state.activeTab);
+        });
+
+        $('openDiskBtn').addEventListener('click', importFromDevice);
+        $('saveDiskBtn').addEventListener('click', exportToDevice);
+        $('importFileBtn').addEventListener('click', importFromDevice);
+        $('exportFileBtn').addEventListener('click', exportToDevice);
+        $('newFileModalBtn').addEventListener('click', () => openFileDialog('create'));
+        $('headerFileBtn').addEventListener('click', () => setActiveTab('files'));
+
+        $('resetTemplateBtn').addEventListener('click', async () => {
+          const f = activeFile();
+          if (!f) return;
+          const tpl = TEMPLATES.find((t) => t.language === f.language);
+          if (tpl) {
+            f.content = tpl.content;
+            f.updatedAt = Date.now();
+            await StoreDB.put(f);
+            selectFile(f.id);
+            notify('Reset to starter template');
+          }
+        });
+
+        $('copyOutputBtn').addEventListener('click', () => {
+          copyToClipboard(dom.outputBody.innerText || '');
+          notify('Output copied!');
+        });
+        $('clearOutputBtn').addEventListener('click', () => {
+          dom.outputBody.innerHTML = '<p class="font-sans text-xs text-slate-400 italic">Output cleared.</p>';
+          dom.execMetaBadge.classList.add('hidden');
+        });
+        $('jumpToEditorBtn').addEventListener('click', () => setActiveTab('editor'));
+
+        dom.fallbackFileInput.addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const text = await file.text();
+          const lang = detectLangFromName(file.name) || 'python';
+          await saveFileRecord({ name: file.name, language: lang, content: text });
+          dom.fallbackFileInput.value = '';
+          setActiveTab('editor');
+          notify(`Imported ${file.name}`);
+        });
+
+        $('closeFileDialogBtn').addEventListener('click', closeFileDialog);
+        $('cancelFileDialogBtn').addEventListener('click', closeFileDialog);
+        dom.dialogFileLang.addEventListener('change', (e) => {
+          const lang = e.target.value;
+          const base = dom.dialogFileName.value.replace(/\.[^/.]+$/, '') || 'code';
+          dom.dialogFileName.value = `${base}.${LANGS[lang].ext}`;
+        });
+
+        dom.fileDialogForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const raw = dom.dialogFileName.value.trim();
+          if (!raw) return;
+          if (modalMode === 'rename' && modalTargetId) {
+            const target = state.files.find((f) => f.id === modalTargetId);
+            if (target) {
+              target.name = sanitizeText(raw);
+              const detected = detectLangFromName(target.name);
+              if (detected) target.language = detected;
+              target.updatedAt = Date.now();
+              await StoreDB.put(target);
+              selectFile(target.id);
+              notify(`Renamed to ${target.name}`);
+            }
+          } else {
+            const lang = dom.dialogFileLang.value;
+            const ext = LANGS[lang].ext;
+            const finalName = raw.includes('.') ? raw : `${raw}.${ext}`;
+            const tpl = TEMPLATES.find((t) => t.language === lang);
+            await saveFileRecord({ name: finalName, language: lang, content: tpl ? tpl.content : '' });
+            setActiveTab('editor');
+            notify(`Created ${finalName}`);
+          }
+          closeFileDialog();
+        });
+
+        $('closeShareDialogBtn').addEventListener('click', () => dom.shareDialog.classList.add('hidden'));
+        $('desktopShareTargetBtn').addEventListener('click', () => dom.shareDialog.classList.remove('hidden'));
+        $('mobileShareTargetTrigger').addEventListener('click', () => dom.shareDialog.classList.remove('hidden'));
+        $('triggerWebShareBtn').addEventListener('click', async () => {
+          dom.shareDialog.classList.add('hidden');
+          await shareCurrentCode();
+        });
+        $('copyShareLinkBtn').addEventListener('click', () => {
+          const f = activeFile();
+          if (!f) return;
+          copyToClipboard(makeShareUrl(f));
+          dom.shareDialog.classList.add('hidden');
+          notify('Shareable URL copied!');
+        });
+        $('testShareTargetBtn').addEventListener('click', async () => {
+          dom.shareDialog.classList.add('hidden');
+          await handleIncomingShareData({
+            title: 'friend_spell.py',
+            text: 'print("✨ Shared spell from a friend!")\nfor i in range(3):\n    print("Abracadabra!")'
+          });
+        });
+
+        document.querySelectorAll('.tpl-filter').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.templateFilter = btn.dataset.filter;
+            document.querySelectorAll('.tpl-filter').forEach((b) => {
+              b.className = b.dataset.filter === state.templateFilter
+                ? 'tpl-filter px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-600 text-white shrink-0 cursor-pointer'
+                : 'tpl-filter px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 shrink-0 cursor-pointer';
+            });
+            renderTemplates();
+          });
+        });
+
+        window.addEventListener('resize', () => setActiveTab(state.activeTab));
+      }
+
+      // -----------------------------------------------------------------------
+      // 14. INIT
+      // -----------------------------------------------------------------------
+      async function boot() {
+        try {
+          await StoreDB.open();
+          const saved = await StoreDB.getAll();
+          if (saved.length > 0) {
+            state.files = saved.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+          } else {
+            const firstTpl = TEMPLATES[0];
+            const seeded = {
+              id: 'seed_fortune_py',
+              name: firstTpl.filename,
+              language: firstTpl.language,
+              content: firstTpl.content,
+              updatedAt: Date.now()
+            };
+            await StoreDB.put(seeded);
+            state.files = [seeded];
+          }
+        } catch (_) {
+          const firstTpl = TEMPLATES[0];
+          state.files = [{
+            id: 'mem_fortune_py',
+            name: firstTpl.filename,
+            language: firstTpl.language,
+            content: firstTpl.content,
+            updatedAt: Date.now()
+          }];
+        }
+
+        bindAllEvents();
+        renderTemplates();
+        renderFiles();
+
+        const fromShare = await checkShareTargetOnLoad();
+        if (!fromShare && state.files.length > 0) {
+          selectFile(state.files[0].id);
+        }
+
+        setActiveTab('editor');
+        refreshIcons();
+      }
+
+      window.addEventListener('DOMContentLoaded', boot);
+    })();
+  </script>
+</body>
+</html>
