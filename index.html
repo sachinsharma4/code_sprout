@@ -1,62 +1,67 @@
-
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#4f46e5" />
-  <meta name="description" content="KidsCode Studio - A fun, mobile-first coding playground for school kids supporting Python, JavaScript, C, C++, Rust, Go, and Haskell." />
-  <title>KidsCode Studio • Playground &amp; IDE</title>
+  <title>λ Haskell Studio — CodeMirror 6 & GHC WASM IDE</title>
 
   <!-- Google Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
+      darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
             sans: ['Inter', 'system-ui', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            studio: {
+              bg: '#0f111a',
+              surface: '#161925',
+              panel: '#1d2132',
+              hover: '#262c42',
+              border: '#2c324a',
+              fg: '#d8dee9',
+              muted: '#7a849e',
+              purple: '#bd93f9',
+              blue: '#82aaff',
+              cyan: '#89ddff',
+              green: '#c3e88d',
+              yellow: '#ffcb6b',
+              red: '#ff5370',
+            }
           }
         }
       }
     };
   </script>
 
-  <!-- DOMPurify 3.1.7 for strict XSS sanitization -->
-  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.7/dist/purify.min.js"></script>
-
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-
-  <!-- Custom CSS for editor alignment & mobile-first scroll behavior -->
+  <!-- Custom Styles for CodeMirror 6, Large 20px Folding Chevrons, & Responsive Ergonomics -->
   <style>
     * {
-      -webkit-tap-highlight-color: transparent;
       box-sizing: border-box;
-    }
-    html, body{
-      height: 100%;
-      width: 100%;
-      max-width: 100vw;
-      overflow-x: hidden;
-      overscroll-behavior-y: none;
+      -webkit-tap-highlight-color: transparent;
     }
 
-    .editor-layer {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 14px;
-      line-height: 22px;
-      tab-size: 4;
-      -moz-tab-size: 4;
-      letter-spacing: 0px;
-      word-spacing: 0px;
+    html, body {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #0f111a;
+      color: #d8dee9;
+      font-family: 'Inter', sans-serif;
     }
+
+    /* Hide scrollbar on horizontal mobile toolbars while preserving swipe */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -64,1779 +69,2568 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
-    .thin-scroll::-webkit-scrollbar {
+
+    /* Sleek scrollbars for editor, drawer & terminal */
+    ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
     }
-    .thin-scroll::-webkit-scrollbar-track {
-      background: transparent;
+    ::-webkit-scrollbar-track {
+      background: #0f111a;
     }
-    .thin-scroll::-webkit-scrollbar-thumb {
-      background: rgba(148, 163, 184, 0.45);
+    ::-webkit-scrollbar-thumb {
+      background: #2c324a;
       border-radius: 9999px;
     }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3e4766;
+    }
+
+    /* CodeMirror 6 Core Layout */
+    #editor-mount {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .cm-editor {
+      height: 100% !important;
+      width: 100% !important;
+      font-family: 'JetBrains Mono', monospace !important;
+      background-color: #161925 !important;
+      color: #d8dee9 !important;
+      outline: none !important;
+    }
+
+    .cm-scroller {
+      overflow: auto !important;
+      font-family: 'JetBrains Mono', monospace !important;
+    }
+
+    .cm-gutters {
+      background-color: #0f111a !important;
+      color: #5c6682 !important;
+      border-right: 1px solid #2c324a !important;
+      user-select: none;
+    }
+
+    .cm-activeLineGutter {
+      background-color: #1d2132 !important;
+      color: #82aaff !important;
+    }
+
+    .cm-activeLine {
+      background-color: rgba(44, 50, 74, 0.38) !important;
+    }
+
+    /* LARGE 20PX TOUCH-FRIENDLY FOLDING CHEVRONS */
+    .cm-foldGutter {
+      width: 30px !important;
+      min-width: 30px !important;
+      display: flex;
+      justify-content: center;
+    }
+
+    .cm-foldGutter .cm-gutterElement {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      padding: 0 !important;
+      cursor: pointer !important;
+      width: 30px !important;
+    }
+
+    .hs-fold-chevron {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      color: #bd93f9;
+      background: rgba(189, 147, 249, 0.12);
+      transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .hs-fold-chevron:hover,
+    .hs-fold-chevron:active {
+      background: rgba(189, 147, 249, 0.28);
+      color: #ffffff;
+      transform: scale(1.08);
+    }
+
+    .hs-fold-chevron.folded {
+      transform: rotate(-90deg);
+      color: #89ddff;
+      background: rgba(137, 221, 255, 0.16);
+    }
+
+    .hs-fold-chevron.folded:hover {
+      transform: rotate(-90deg) scale(1.08);
+    }
+
+    .cm-foldPlaceholder {
+      background-color: #262c42 !important;
+      border: 1px solid #bd93f9 !important;
+      color: #bd93f9 !important;
+      border-radius: 6px !important;
+      padding: 0 8px !important;
+      margin: 0 4px !important;
+      font-weight: 600 !important;
+    }
+
+    /* Autocomplete Popup Styling */
+    .cm-tooltip-autocomplete {
+      background-color: #1d2132 !important;
+      border: 1px solid #3e4766 !important;
+      border-radius: 10px !important;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65) !important;
+      overflow: hidden !important;
+      font-family: 'JetBrains Mono', monospace !important;
+    }
+
+    .cm-tooltip-autocomplete ul li {
+      padding: 6px 12px !important;
+      color: #d8dee9 !important;
+    }
+
+    .cm-tooltip-autocomplete ul li[aria-selected] {
+      background-color: #344168 !important;
+      color: #ffffff !important;
+    }
+
+    /* Smooth Drawer Transitions */
+    .drawer-backdrop {
+      transition: opacity 0.22s ease;
+    }
+    .drawer-panel {
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+<style>
+    /* Features removed from the interface; scripts still reference the elements */
+    #extra-toolbar, #extra-status, #btn-header-download-ghc, #ghc-header-badge,
+    #btn-toolchain-config, #btn-start-ghci, #terminal-form, #btn-open-local-dir,
+    #fs-api-badge, #ghc-download-banner > div:first-child,
+    #ghc-progress-bar, #ghc-progress-wrap .rounded-full,
+    #ghc-download-banner:has(#ghc-progress-wrap.hidden) { display: none !important; }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 font-sans flex flex-col min-h-dvh h-dvh w-full overflow-x-hidden overflow-y-hidden">
+<body class="flex flex-col h-screen w-screen overflow-hidden bg-studio-bg text-studio-fg select-none">
 
-  <!-- ==================== TOP APP BAR ==================== -->
-  <header class="bg-white border-b border-slate-200 px-2.5 sm:px-4 py-2 flex items-center justify-between gap-1.5 w-full shrink-0 z-20">
-    <!-- Brand & Active File -->
-    <div class="flex items-center gap-2 min-w-0 flex-1">
-      <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-xs shrink-0">
-        <i data-lucide="sparkles" class="w-4 h-4 sm:w-5 sm:h-5"></i>
-      </div>
-      <div class="min-w-0 flex-1">
-        <div class="flex items-center gap-1.5">
-          <h1 class="font-extrabold text-xs sm:text-base tracking-tight text-slate-900 truncate">KidsCode Studio</h1>
-          <span class="hidden lg:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-600 border border-indigo-100">KIDS IDE</span>
+  <!-- ==================== TOP APP HEADER ==================== -->
+  <header class="h-14 shrink-0 bg-studio-surface border-b border-studio-border px-3 flex items-center justify-between gap-2 z-30">
+    <!-- Left: Drawer Toggle + Brand + Active File -->
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button
+        id="btn-toggle-drawer"
+        aria-label="Toggle Workspace Drawer"
+        class="p-2.5 rounded-xl bg-studio-panel hover:bg-studio-hover active:scale-95 text-studio-fg border border-studio-border transition flex items-center justify-center shrink-0"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
+        </svg>
+      </button>
+
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white font-mono font-bold text-lg shadow-md shrink-0">
+          λ
         </div>
-        <div class="flex items-center gap-1 text-[11px] text-slate-500 min-w-0">
-          <button id="headerFileBtn" type="button" class="flex items-center gap-1 hover:text-indigo-600 font-medium truncate max-w-[115px] sm:max-w-[200px] cursor-pointer" title="View files in backpack">
-            <i data-lucide="file-code-2" class="w-3.5 h-3.5 text-indigo-500 shrink-0"></i>
-            <span id="activeFileName" class="truncate">fortune.py</span>
-          </button>
-          <span id="saveStatusText" class="hidden sm:inline text-[10px] text-emerald-600 font-medium shrink-0">• Saved</span>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="font-semibold text-sm text-white truncate">Haskell Studio</span>
+            <span id="ghc-header-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+              WASM: Not Cached
+            </span>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs text-studio-muted truncate">
+            <span id="active-filename-label" class="font-mono text-studio-cyan truncate">Main.hs</span>
+            <span id="save-indicator" class="w-1.5 h-1.5 rounded-full bg-studio-green inline-block" title="Persisted in IndexedDB"></span>
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- Language Selector + Run + Share -->
-    <div class="flex items-center gap-1 sm:gap-2 shrink-0">
-      <div class="relative">
-        <select id="languageSelect" aria-label="Select Programming Language" class="appearance-none bg-slate-100 hover:bg-slate-200/80 text-slate-800 font-semibold text-xs rounded-xl pl-2 pr-6 py-2 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
-          <option value="python">🐍 Python</option>
-          <option value="javascript">⚡ JS</option>
-          <option value="c">🔧 C</option>
-          <option value="cpp">⚙️ C++</option>
-          <option value="rust">🦀 Rust</option>
-          <option value="go">🐹 Go</option>
-          <option value="haskell">λ Haskell</option>
-        </select>
-        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-500 pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2"></i>
-      </div>
-
-      <button id="runBtn" type="button" class="flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs sm:text-sm px-2.5 sm:px-3.5 py-2 rounded-xl shadow-xs transition cursor-pointer">
-        <i data-lucide="play" class="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current"></i>
-        <span>Run</span>
+    <!-- Right: GHC WASM Status/Download Button & Run Button -->
+    <div class="flex items-center gap-2 shrink-0">
+      <button
+        id="btn-header-download-ghc"
+        title="Download or Configure GHC WASM Toolchain"
+        class="px-2.5 py-2 rounded-xl bg-studio-panel hover:bg-studio-hover border border-studio-border text-xs font-medium text-studio-purple flex items-center gap-1.5 transition active:scale-95"
+      >
+        <svg id="ghc-pill-icon" class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        </svg>
+        <span id="ghc-pill-text" class="hidden xs:inline sm:inline">GHC WASM</span>
       </button>
 
-      <button id="shareBtn" type="button" aria-label="Share Code" title="Share code via Web Share API or Link" class="p-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-600 border border-indigo-100 transition cursor-pointer">
-        <i data-lucide="share-2" class="w-4 h-4"></i>
+      <button id="btn-undo" title="Undo (Ctrl+Z)" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-studio-surface hover:bg-studio-hover active:scale-95 border border-studio-border text-xs font-medium text-studio-fg flex items-center gap-1.5 transition">
+      <svg class="w-3.5 h-3.5 text-studio-blue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
+      </svg>
+      <span>Undo</span>
+    </button>
+      <button id="btn-redo" title="Redo (Ctrl+Y)" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-studio-surface hover:bg-studio-hover active:scale-95 border border-studio-border text-xs font-medium text-studio-fg flex items-center gap-1.5 transition">
+      <svg class="w-3.5 h-3.5 text-studio-blue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M21 10h-10a8 8 0 00-8 8v2M21 10l-6 6m6-6l-6-6" />
+      </svg>
+      <span>Redo</span>
+    </button>
+      <button
+        id="btn-run-code"
+        title="Compile & Run via WASI GHC (Ctrl+Enter)"
+        class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-semibold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-emerald-950/50 active:scale-95 transition"
+      >
+        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+          <path d="M8 5v14l11-7z" />
+        </svg>
+        <span>Run</span>
       </button>
     </div>
   </header>
 
-  <!-- ==================== DESKTOP TAB BAR (md and above) ==================== -->
-  <div class="hidden md:flex items-center justify-between bg-slate-100/90 border-b border-slate-200 px-4 py-1.5 w-full shrink-0">
-    <div class="flex items-center gap-1.5" role="tablist">
-      <button type="button" data-tab="editor" class="desktop-tab-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-600 shadow-2xs border border-slate-200/80 cursor-pointer">
-        <i data-lucide="code-2" class="w-4 h-4"></i>
-        <span>Code</span>
-      </button>
-      <button type="button" data-tab="output" class="desktop-tab-btn relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer">
-        <i data-lucide="terminal" class="w-4 h-4"></i>
-        <span>Output</span>
-        <span id="desktopOutDot" class="hidden w-2 h-2 rounded-full bg-emerald-500"></span>
-      </button>
-      <button type="button" data-tab="errors" class="desktop-tab-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer">
-        <i data-lucide="alert-triangle" class="w-4 h-4"></i>
-        <span>Errors</span>
-        <span id="desktopErrBadge" class="hidden px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-rose-500 text-white">0</span>
-      </button>
-      <button type="button" data-tab="files" class="desktop-tab-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer">
-        <i data-lucide="folder-open" class="w-4 h-4"></i>
-        <span>Files</span>
-      </button>
-      <button type="button" data-tab="templates" class="desktop-tab-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer">
-        <i data-lucide="book-open" class="w-4 h-4"></i>
-        <span>Templates</span>
-      </button>
-    </div>
+  <!-- ==================== TOUCH-FRIENDLY ACTION TOOLBAR ==================== -->
+  <div id="extra-toolbar" class="h-12 shrink-0 bg-studio-panel/90 border-b border-studio-border px-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar z-20">
+    <!-- Undo -->
+    
 
-    <div class="flex items-center gap-2">
-      <button id="splitViewToggleBtn" type="button" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-600 transition cursor-pointer">
-        <i data-lucide="columns-2" class="w-3.5 h-3.5"></i>
-        <span id="splitViewLabel">Split View: Off</span>
+    <!-- Redo -->
+    
+
+    <div class="h-5 w-[1px] bg-studio-border shrink-0 mx-0.5"></div>
+
+    <!-- Copy -->
+    <button id="btn-copy" title="Copy Selection or File" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-studio-surface hover:bg-studio-hover active:scale-95 border border-studio-border text-xs font-medium text-studio-fg flex items-center gap-1.5 transition">
+      <svg class="w-3.5 h-3.5 text-studio-cyan" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+      </svg>
+      <span>Copy</span>
+    </button>
+
+    <!-- Paste -->
+    <button id="btn-paste" title="Paste at Cursor" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-studio-surface hover:bg-studio-hover active:scale-95 border border-studio-border text-xs font-medium text-studio-fg flex items-center gap-1.5 transition">
+      <svg class="w-3.5 h-3.5 text-studio-cyan" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+      </svg>
+      <span>Paste</span>
+    </button>
+
+    <div class="h-5 w-[1px] bg-studio-border shrink-0 mx-0.5"></div>
+
+    <!-- Beautify (Ormolu-inspired Haskell Formatter) -->
+    <button id="btn-beautify" title="Format Haskell Code (Ormolu Style)" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 active:scale-95 border border-purple-500/40 text-xs font-semibold text-studio-purple flex items-center gap-1.5 transition">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+      </svg>
+      <span>Beautify</span>
+    </button>
+
+    <!-- Fold / Unfold All -->
+    <button id="btn-fold-toggle" title="Fold or Unfold All Blocks" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-studio-surface hover:bg-studio-hover active:scale-95 border border-studio-border text-xs font-medium text-studio-fg flex items-center gap-1.5 transition">
+      <svg class="w-3.5 h-3.5 text-studio-yellow" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+      </svg>
+      <span id="btn-fold-label">Fold</span>
+    </button>
+
+    <div class="h-5 w-[1px] bg-studio-border shrink-0 mx-0.5"></div>
+
+    <!-- Zoom Controls (-, 100%, +) -->
+    <div class="shrink-0 flex items-center bg-studio-surface border border-studio-border rounded-lg overflow-hidden">
+      <button id="btn-zoom-out" title="Zoom Out" class="px-2.5 py-1.5 hover:bg-studio-hover active:bg-[#313954] text-xs font-mono font-bold text-studio-fg transition">
+        −
       </button>
-      <button id="desktopShareTargetBtn" type="button" class="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-600 transition cursor-pointer">
-        <i data-lucide="inbox" class="w-3.5 h-3.5"></i>
-        <span>Share Target</span>
+      <button id="btn-zoom-reset" title="Reset Zoom (100%)" class="px-2 py-1.5 hover:bg-studio-hover text-[11px] font-mono text-studio-muted hover:text-white border-x border-studio-border transition min-w-[46px] text-center">
+        100%
+      </button>
+      <button id="btn-zoom-in" title="Zoom In" class="px-2.5 py-1.5 hover:bg-studio-hover active:bg-[#313954] text-xs font-mono font-bold text-studio-fg transition">
+        +
       </button>
     </div>
   </div>
 
-  <!-- ==================== MAIN WORKSPACE ==================== -->
-  <main id="workspaceMain" class="flex-1 flex flex-col md:flex-row w-full min-h-0 overflow-hidden">
+  <!-- ==================== MAIN WORKSPACE (DRAWER + EDITOR + BOTTOM TERMINAL) ==================== -->
+  <div class="flex-1 flex min-h-0 relative overflow-hidden">
 
-    <!-- PANEL 1: CODE EDITOR -->
-    <section id="panel-editor" class="flex-1 flex flex-col bg-slate-900 text-slate-100 min-w-0 min-h-0 overflow-hidden">
-      <!-- Editor Toolbar -->
-      <div class="bg-slate-800/95 border-b border-slate-700/80 px-2.5 sm:px-3 py-1.5 flex items-center justify-between gap-2 text-xs text-slate-300 shrink-0">
-        <div class="flex items-center gap-2 min-w-0">
-          <span id="langBadge" class="px-2 py-0.5 rounded-md font-mono text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 shrink-0">PYTHON (.PY)</span>
-          <span id="cursorPos" class="text-slate-400 font-mono text-[11px] truncate">Ln 1, Col 1</span>
-        </div>
-        <div class="flex items-center gap-1 shrink-0">
-          <button id="openDiskBtn" type="button" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 text-[11px] font-medium cursor-pointer" title="Open file from device">
-            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-            <span class="hidden sm:inline">Open</span>
-          </button>
-          <button id="saveDiskBtn" type="button" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 text-[11px] font-medium cursor-pointer" title="Save file to device">
-            <i data-lucide="download" class="w-3.5 h-3.5"></i>
-            <span class="hidden sm:inline">Save</span>
-          </button>
-          <button id="resetTemplateBtn" type="button" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-700 hover:bg-amber-700/70 text-slate-200 text-[11px] font-medium cursor-pointer" title="Reset to starter template">
-            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-          </button>
-        </div>
-      </div>
+    <!-- SLIDE-OVER DRAWER BACKDROP (Mobile & Tablet) -->
+    <div
+      id="drawer-backdrop"
+      class="fixed inset-0 bg-black/65 backdrop-blur-[2px] z-40 hidden opacity-0 drawer-backdrop"
+    ></div>
 
-      <!-- Line Numbers + Syntax Highlighted Textarea -->
-      <div class="relative flex-1 flex min-h-0 overflow-hidden">
-        <div id="lineNumbers" aria-hidden="true" class="editor-layer bg-slate-900 text-slate-500 text-right pr-2.5 pl-2 py-3 select-none border-r border-slate-800 overflow-hidden shrink-0 w-10 sm:w-12">1</div>
-        <div class="relative flex-1 h-full min-w-0 overflow-hidden">
-          <pre id="syntaxHighlight" aria-hidden="true" class="editor-layer absolute inset-0 m-0 p-3 whitespace-pre overflow-auto pointer-events-none text-slate-100 thin-scroll"></pre>
-          <textarea
-            id="codeTextarea"
-            spellcheck="false"
-            autocapitalize="off"
-            autocomplete="off"
-            autocorrect="off"
-            aria-label="Code Editor"
-            class="editor-layer absolute inset-0 w-full h-full m-0 p-3 bg-transparent text-transparent caret-amber-400 resize-none border-0 focus:outline-none whitespace-pre overflow-auto thin-scroll selection:bg-indigo-500/40"
-          ></textarea>
+    <!-- NAVIGATION & DUAL-LAYER FILE SYSTEM DRAWER -->
+    <aside
+      id="fs-drawer"
+      class="fixed md:static inset-y-0 left-0 w-72 max-w-[85vw] bg-studio-surface border-r border-studio-border z-50 md:z-10 transform -translate-x-full md:translate-x-0 drawer-panel flex flex-col shrink-0 shadow-2xl md:shadow-none"
+    >
+      <!-- Drawer Header -->
+      <div class="h-11 px-3.5 border-b border-studio-border flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-studio-purple" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+          </svg>
+          <span class="text-xs font-bold uppercase tracking-wider text-studio-fg">Workspace</span>
         </div>
-      </div>
-
-      <!-- Mobile Quick-Insert Symbol Bar -->
-      <div class="bg-slate-800 border-t border-slate-700 px-1.5 py-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar w-full shrink-0">
-        <button type="button" data-insert="    " class="sym-btn px-2.5 py-1.5 rounded-lg bg-indigo-600 active:bg-indigo-500 text-white font-mono text-xs font-bold shrink-0 cursor-pointer">TAB</button>
-        <button type="button" data-insert="{" class="sym-btn px-2.5 py-1.5 rounded-lg bg-slate-700 active:bg-slate-600 text-slate-100 font-mono text-xs font-bold shrink-0 cursor-pointer">{</button>
-        <button type="button" data-insert="}" class="sym-btn px-2.5 py-1.5 rounded-lg bg-slate-700 active:bg-slate-600 text-slate-100 font-mono text-xs font-bold shrink-0 cursor-pointer">}</button>
-        <button type="button" data-insert="(" class="sym-btn px-2.5 py-1.5 rounded-lg bg-slate-700 active:bg-slate-600 text-slate-100 font-mono text-xs font-bold shrink-0 cursor-pointer">(</button>
-        <button type="button" data-insert=")" class="sym-btn px-2.5 py-1.5 rounded-lg bg-slate-700 active:bg-slate-600 text-slate-100 font-mono text-xs font-bold shrink-0 cursor-pointer">)</button>
-        <button type="button" data-insert="[" class="sym-btn px-2.5 py-1.5 rounded-lg bg-slate-700 active:bg-slate-600 text-slate-100 font-mono text-xs font-bold shrink-0 cursor-pointer">[</button>
-        <button type="button" data-insert="]" class="sym-btn px-2.5 py-1.5 rounded-lg bg-slate-700 active:bg-slate-600 text-slate-100 font-mono text-xs font-bold shrink-0 cursor-pointer">]</button>
-        <button type="button" data-insert='"' class="sym-btn px-2.5 py-1.5 rounded-lg bg-slate-700 active:bg-slate-600 text-slate-100 font-mono text-xs font-bold shrink-0 cursor-pointer">"</button>
-        <button type="button" data-insert="'" class="sym-btn px-2.5 py-1.5 rounded-lg bg-slate-700 active:bg-slate-600 text-slate-100 font-mono text-xs font-bold shrink-0 cursor-pointer">'</button>
-        <button type="button" data-insert=";" class="sym-btn px-2.5 py-1.5 rounded-lg bg-slate-700 active:bg-slate-600 text-slate-100 font-mono text-xs font-bold shrink-0 cursor-pointer">;</button>
-        <button type="button" data-insert="=" class="sym-btn px-2.5 py-1.5 rounded-lg bg-slate-700 active:bg-slate-600 text-slate-100 font-mono text-xs font-bold shrink-0 cursor-pointer">=</button>
-        <button type="button" data-insert="->" class="sym-btn px-2.5 py-1.5 rounded-lg bg-slate-700 active:bg-slate-600 text-slate-100 font-mono text-xs font-bold shrink-0 cursor-pointer">-&gt;</button>
-      </div>
-    </section>
-
-    <!-- PANEL 2: OUTPUT -->
-    <section id="panel-output" class="hidden flex-1 flex flex-col bg-white min-w-0 min-h-0 overflow-hidden md:border-l md:border-slate-200">
-      <div class="bg-slate-50 border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2 shrink-0">
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
-          <h2 class="font-bold text-xs sm:text-sm text-slate-800 truncate">Program Output</h2>
-          <span id="execMetaBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">Ready</span>
-        </div>
-        <div class="flex items-center gap-1 shrink-0">
-          <button id="copyOutputBtn" type="button" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-medium cursor-pointer">
-            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-            <span>Copy</span>
-          </button>
-          <button id="clearOutputBtn" type="button" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-medium cursor-pointer">
-            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-            <span>Clear</span>
-          </button>
-        </div>
-      </div>
-
-      <div id="runningBanner" class="hidden bg-indigo-50 border-b border-indigo-100 px-3.5 py-2 flex items-center gap-2 text-indigo-700 text-xs font-semibold shrink-0">
-        <i data-lucide="loader-2" class="w-4 h-4 animate-spin shrink-0"></i>
-        <span>Running your code...</span>
-      </div>
-
-      <div id="outputBody" class="flex-1 p-3.5 overflow-auto thin-scroll font-mono text-sm text-slate-800 bg-slate-50/40 select-text">
-        <div class="h-full flex flex-col items-center justify-center text-center text-slate-400 py-6">
-          <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-500 flex items-center justify-center mb-2.5">
-            <i data-lucide="play" class="w-5 h-5"></i>
-          </div>
-          <p class="font-sans font-semibold text-slate-700 text-sm">Tap "Run" to see output!</p>
-          <p class="font-sans text-xs text-slate-400 mt-1 max-w-xs">Your program's printed messages and results will appear right here.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- PANEL 3: ERRORS -->
-    <section id="panel-errors" class="hidden flex-1 flex flex-col bg-white min-w-0 min-h-0 overflow-hidden md:border-l md:border-slate-200">
-      <div class="bg-rose-50/70 border-b border-rose-100 px-3 py-2 flex items-center justify-between gap-2 shrink-0">
-        <div class="flex items-center gap-2 min-w-0">
-          <i data-lucide="bug" class="w-4 h-4 text-rose-600 shrink-0"></i>
-          <h2 class="font-bold text-xs sm:text-sm text-slate-800 truncate">Errors &amp; Diagnostics</h2>
-          <span id="errorSummaryBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700 shrink-0">0</span>
-        </div>
-        <button id="jumpToEditorBtn" type="button" class="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-indigo-600 text-xs font-semibold cursor-pointer shrink-0">
-          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
-          <span>Editor</span>
+        <button id="btn-close-drawer" aria-label="Close Drawer" class="md:hidden p-1.5 rounded-lg hover:bg-studio-panel text-studio-muted hover:text-white">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
         </button>
       </div>
 
-      <div id="errorsBody" class="flex-1 p-3.5 overflow-auto thin-scroll select-text">
-        <div class="h-full flex flex-col items-center justify-center text-center text-slate-400 py-6">
-          <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-500 flex items-center justify-center mb-2.5">
-            <i data-lucide="check-circle-2" class="w-5 h-5"></i>
-          </div>
-          <p class="font-sans font-semibold text-slate-700 text-sm">No errors right now!</p>
-          <p class="font-sans text-xs text-slate-400 mt-1 max-w-xs">Any compiler or runtime messages will appear here with a live count badge.</p>
+      <!-- IndexedDB Virtual File System Header -->
+      <div class="px-3 py-2.5 border-b border-studio-border/70 flex items-center justify-between gap-2 shrink-0 bg-studio-bg/30">
+        <div class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-studio-purple"></span>
+          <span class="text-[11px] font-semibold text-studio-muted uppercase tracking-wider">Files</span>
         </div>
-      </div>
-    </section>
-
-    <!-- PANEL 4: FILES (INDEXEDDB + FILE SYSTEM ACCESS API) -->
-    <section id="panel-files" class="hidden flex-1 flex flex-col bg-slate-50 min-w-0 min-h-0 overflow-hidden md:border-l md:border-slate-200">
-      <div class="bg-white border-b border-slate-200 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div class="min-w-0">
-          <h2 class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
-            <i data-lucide="hard-drive" class="w-4 h-4 text-indigo-600 shrink-0"></i>
-            <span class="truncate">My Files (IndexedDB)</span>
-          </h2>
-          <p id="fsCapabilityLabel" class="text-[11px] text-slate-500 truncate">Auto-saved locally</p>
-        </div>
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <button id="newFileModalBtn" type="button" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">
-            <i data-lucide="file-plus" class="w-3.5 h-3.5"></i>
-            <span>New</span>
-          </button>
-          <button id="importFileBtn" type="button" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold cursor-pointer">
-            <i data-lucide="folder-input" class="w-3.5 h-3.5 text-indigo-600"></i>
-            <span>Import</span>
-          </button>
-          <button id="exportFileBtn" type="button" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold cursor-pointer">
-            <i data-lucide="save" class="w-3.5 h-3.5 text-emerald-600"></i>
-            <span>Export</span>
-          </button>
-        </div>
-      </div>
-
-      <input type="file" id="fallbackFileInput" accept=".py,.js,.c,.cpp,.h,.rs,.go,.hs,.txt" class="hidden" />
-
-      <div id="filesListContainer" class="flex-1 p-3 overflow-auto thin-scroll space-y-2"></div>
-    </section>
-
-    <!-- PANEL 5: SCHOOL KIDS TEMPLATES -->
-    <section id="panel-templates" class="hidden flex-1 flex flex-col bg-slate-50 min-w-0 min-h-0 overflow-hidden md:border-l md:border-slate-200">
-      <div class="bg-white border-b border-slate-200 px-3 py-2.5 shrink-0">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <h2 class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
-              <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
-              <span>Kids Starter Templates</span>
-            </h2>
-            <p class="text-[11px] text-slate-500">Tap any project to load it into your editor!</p>
-          </div>
-          <button id="mobileShareTargetTrigger" type="button" class="md:hidden flex items-center gap-1 px-2 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-100 text-[11px] font-semibold cursor-pointer">
-            <i data-lucide="inbox" class="w-3.5 h-3.5"></i>
-            <span>Share Target</span>
-          </button>
-        </div>
-
-        <div id="templateFilterBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2">
-          <button type="button" data-filter="all" class="tpl-filter px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-600 text-white shrink-0 cursor-pointer">All</button>
-          <button type="button" data-filter="python" class="tpl-filter px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 shrink-0 cursor-pointer">Python</button>
-          <button type="button" data-filter="javascript" class="tpl-filter px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 shrink-0 cursor-pointer">JS</button>
-          <button type="button" data-filter="c" class="tpl-filter px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 shrink-0 cursor-pointer">C</button>
-          <button type="button" data-filter="cpp" class="tpl-filter px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 shrink-0 cursor-pointer">C++</button>
-          <button type="button" data-filter="rust" class="tpl-filter px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 shrink-0 cursor-pointer">Rust</button>
-          <button type="button" data-filter="go" class="tpl-filter px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 shrink-0 cursor-pointer">Go</button>
-          <button type="button" data-filter="haskell" class="tpl-filter px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 shrink-0 cursor-pointer">Haskell</button>
-        </div>
-      </div>
-
-      <div id="templatesGrid" class="flex-1 p-3 overflow-auto thin-scroll grid grid-cols-1 lg:grid-cols-2 gap-2.5 content-start"></div>
-    </section>
-  </main>
-
-  <!-- ==================== MOBILE BOTTOM NAVIGATION ==================== -->
-  <nav aria-label="Mobile Navigation" class="md:hidden bg-white border-t border-slate-200 px-1 py-1 flex items-center justify-around w-full shrink-0 z-20">
-    <button type="button" data-tab="editor" class="mobile-tab-btn flex flex-col items-center justify-center py-1 px-2 rounded-xl text-indigo-600 bg-indigo-50 cursor-pointer min-w-0">
-      <i data-lucide="code-2" class="w-4 h-4"></i>
-      <span class="text-[10px] font-bold mt-0.5 truncate">Code</span>
-    </button>
-    <button type="button" data-tab="output" class="mobile-tab-btn relative flex flex-col items-center justify-center py-1 px-2 rounded-xl text-slate-500 cursor-pointer min-w-0">
-      <i data-lucide="terminal" class="w-4 h-4"></i>
-      <span class="text-[10px] font-semibold mt-0.5 truncate">Output</span>
-      <span id="mobileOutDot" class="hidden absolute top-0.5 right-2 w-2 h-2 rounded-full bg-emerald-500"></span>
-    </button>
-    <button type="button" data-tab="errors" class="mobile-tab-btn relative flex flex-col items-center justify-center py-1 px-2 rounded-xl text-slate-500 cursor-pointer min-w-0">
-      <i data-lucide="alert-triangle" class="w-4 h-4"></i>
-      <span class="text-[10px] font-semibold mt-0.5 truncate">Errors</span>
-      <span id="mobileErrBadge" class="hidden absolute top-0.5 right-1 min-w-[15px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">0</span>
-    </button>
-    <button type="button" data-tab="files" class="mobile-tab-btn flex flex-col items-center justify-center py-1 px-2 rounded-xl text-slate-500 cursor-pointer min-w-0">
-      <i data-lucide="folder-open" class="w-4 h-4"></i>
-      <span class="text-[10px] font-semibold mt-0.5 truncate">Files</span>
-    </button>
-    <button type="button" data-tab="templates" class="mobile-tab-btn flex flex-col items-center justify-center py-1 px-2 rounded-xl text-slate-500 cursor-pointer min-w-0">
-      <i data-lucide="book-open" class="w-4 h-4"></i>
-      <span class="text-[10px] font-semibold mt-0.5 truncate">Templates</span>
-    </button>
-  </nav>
-
-  <!-- ==================== MODAL: CREATE / RENAME FILE ==================== -->
-  <div id="fileDialog" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-4 shadow-xl border border-slate-100">
-      <div class="flex items-center justify-between mb-3">
-        <h3 id="fileDialogTitle" class="font-bold text-sm text-slate-900">New File</h3>
-        <button id="closeFileDialogBtn" type="button" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
-          <i data-lucide="x" class="w-4 h-4"></i>
+        <button
+          id="btn-new-file"
+          class="px-2.5 py-1 rounded-lg bg-studio-blue/15 hover:bg-studio-blue/25 border border-studio-blue/40 text-studio-blue text-xs font-semibold flex items-center gap-1 active:scale-95 transition"
+        >
+          <span>+ New .hs</span>
         </button>
       </div>
-      <form id="fileDialogForm" class="space-y-3">
+
+      <!-- Virtual Files List -->
+      <div id="file-list" class="flex-1 overflow-y-auto p-2 space-y-1">
+        <!-- Populated dynamically from IndexedDB ('haskell-studio-fs') -->
+      </div>
+
+      <!-- Local Device File System Access API Panel -->
+      <div class="p-3 border-t border-studio-border bg-studio-bg/60 space-y-2 shrink-0">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-studio-muted">Local Device Disk</span>
+          <span id="fs-api-badge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-studio-panel text-studio-cyan border border-studio-border">
+            FS Access API
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5">
+          <button
+            id="btn-open-local-file"
+            class="px-2.5 py-2 rounded-lg bg-studio-panel hover:bg-studio-hover border border-studio-border text-xs font-medium text-studio-fg flex items-center justify-center gap-1.5 transition active:scale-95"
+          >
+            <svg class="w-3.5 h-3.5 text-studio-yellow" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z" />
+            </svg>
+            <span>Open File</span>
+          </button>
+
+          <button
+            id="btn-save-local-file"
+            class="px-2.5 py-2 rounded-lg bg-studio-panel hover:bg-studio-hover border border-studio-border text-xs font-medium text-studio-fg flex items-center justify-center gap-1.5 transition active:scale-95"
+          >
+            <svg class="w-3.5 h-3.5 text-studio-green" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+            </svg>
+            <span>Save File</span>
+          </button>
+        </div>
+
+        <button
+          id="btn-open-local-dir"
+          class="w-full px-2.5 py-2 rounded-lg bg-studio-panel hover:bg-studio-hover border border-studio-border text-xs font-medium text-studio-fg flex items-center justify-center gap-1.5 transition active:scale-95"
+        >
+          <svg class="w-3.5 h-3.5 text-studio-purple" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+          </svg>
+          <span>Mount Local Folder</span>
+        </button>
+
+        <!-- Standard File Input Fallback for Mobile Browsers -->
+        <input type="file" id="fallback-file-input" accept=".hs,.lhs,.wasm,.txt" class="hidden" />
+      </div>
+    </aside>
+
+    <!-- CENTER WORKSPACE COLUMN: EDITOR (TOP) + RESIZABLE/COLLAPSIBLE TERMINAL (BOTTOM) -->
+    <main class="flex-1 flex flex-col min-w-0 min-h-0 relative">
+
+      <!-- EDITOR PANE -->
+      <section
+        id="pane-editor"
+        class="flex-1 flex flex-col min-w-0 min-h-[140px] bg-studio-surface relative"
+      >
+        <!-- Open File Tabs Bar -->
+        <div id="editor-tabs" class="h-9 shrink-0 bg-studio-bg border-b border-studio-border px-2 flex items-center gap-1 overflow-x-auto no-scrollbar">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- CodeMirror 6 Mount Container -->
+        <div id="editor-mount" class="flex-1 min-h-0 relative select-text"></div>
+
+        <!-- Subtle Editor Status Bar -->
+        <div id="extra-status" class="h-6 shrink-0 bg-studio-bg border-t border-studio-border px-3 flex items-center justify-between text-[11px] font-mono text-studio-muted">
+          <div class="flex items-center gap-3">
+            <span id="cursor-pos-label">Ln 1, Col 1</span>
+            <span>UTF-8</span>
+            <span class="text-studio-purple">Haskell 2010</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="coi-status-label" class="hidden sm:inline text-[10px]">WASI Ready</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- HORIZONTAL DRAGGABLE SPLITTER BAR -->
+      <div
+        id="terminal-resizer"
+        title="Drag up or down to resize terminal pane"
+        class="h-2 shrink-0 bg-studio-panel hover:bg-studio-purple/40 border-y border-studio-border cursor-row-resize flex items-center justify-center transition touch-none"
+      >
+        <div class="w-10 h-1 rounded-full bg-studio-muted/50"></div>
+      </div>
+
+      <!-- COLLAPSIBLE BOTTOM TERMINAL & GHC WASM RUNTIME PANE -->
+      <section
+        id="pane-terminal"
+        style="height: 44%;"
+        class="shrink-0 flex flex-col min-h-[38px] max-h-[82%] bg-[#0c0e16] relative"
+      >
+        <!-- Terminal Header Bar -->
+        <div class="h-9 shrink-0 bg-studio-surface border-b border-studio-border px-2.5 flex items-center justify-between gap-1.5">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="worker-status-dot" class="w-2.5 h-2.5 rounded-full bg-studio-green shrink-0"></span>
+            <span class="text-xs font-mono font-semibold text-studio-fg truncate">Output</span>
+            <span id="terminal-unread-badge" class="hidden px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-studio-green/20 text-studio-green">
+              new
+            </span>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              id="btn-stop-worker"
+              title="Terminate Active WASI Web Worker"
+              class="hidden px-2 py-0.5 rounded bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-[11px] font-mono text-studio-red transition"
+            >
+              Stop
+            </button>
+
+            <button
+              id="btn-toolchain-config"
+              title="Configure Hosted ghc.wasm & Sysroot URLs or Load Local Binaries"
+              class="px-2 py-0.5 rounded bg-studio-panel hover:bg-studio-hover border border-studio-border text-[11px] font-mono text-studio-cyan flex items-center gap-1 transition"
+            >
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <span>WASM Config</span>
+            </button>
+
+            <button
+              id="btn-start-ghci"
+              title="Start Interactive GHCi Mode"
+              class="px-2 py-0.5 rounded bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-[11px] font-mono text-studio-purple transition"
+            >
+              :ghci
+            </button>
+
+            <button
+              id="btn-clear-terminal"
+              title="Clear Terminal Output"
+              class="px-2 py-0.5 rounded bg-studio-panel hover:bg-studio-hover border border-studio-border text-[11px] font-mono text-studio-muted hover:text-white transition"
+            >
+              Clear
+            </button>
+
+            <button
+              id="btn-collapse-terminal"
+              title="Collapse or Expand Terminal"
+              class="p-1 rounded bg-studio-panel hover:bg-studio-hover border border-studio-border text-studio-muted hover:text-white transition"
+            >
+              <svg id="icon-collapse-terminal" class="w-3.5 h-3.5 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Collapsible Terminal Body -->
+        <div id="terminal-body" class="flex-1 flex flex-col min-h-0 overflow-hidden">
+          <!-- ON-DEMAND GHC WASM COMPILER DOWNLOAD BANNER -->
+          <div id="ghc-download-banner" class="p-2.5 sm:p-3 bg-gradient-to-r from-[#181c2b] to-[#1f2438] border-b border-studio-border shrink-0">
+            <div class="flex items-start justify-between gap-2.5">
+              <div class="space-y-0.5 min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs font-bold text-white">GHC WASM WASI Compiler</span>
+                  <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-purple-500/20 text-studio-purple border border-purple-500/30">
+                    @bjorn3/browser_wasi_shim
+                  </span>
+                </div>
+                <p id="ghc-banner-desc" class="text-[11px] text-studio-muted leading-relaxed">
+                  Download hosted <code class="text-studio-cyan">ghc.wasm</code> &amp; sysroot into IndexedDB, or load local binaries via <span id="link-banner-config" class="text-studio-cyan underline cursor-pointer">WASM Config</span>.
+                </p>
+              </div>
+              <button
+                id="btn-download-ghc"
+                class="shrink-0 px-3 py-1.5 rounded-xl bg-studio-purple hover:bg-[#cbb0fa] text-slate-950 font-semibold text-xs flex items-center gap-1.5 shadow-md active:scale-95 transition"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                <span id="btn-download-ghc-label">Download</span>
+              </button>
+            </div>
+
+            <!-- Live ReadableStream Progress Bar -->
+            <div id="ghc-progress-wrap" class="hidden mt-2 space-y-1">
+              <div class="flex justify-between text-[10px] font-mono text-studio-cyan">
+                <span id="ghc-progress-stage">Connecting to endpoint...</span>
+                <span id="ghc-progress-pct">0%</span>
+              </div>
+              <div class="w-full h-1.5 bg-studio-bg rounded-full overflow-hidden border border-studio-border">
+                <div id="ghc-progress-bar" class="h-full bg-gradient-to-r from-studio-purple to-studio-cyan transition-all duration-150" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Terminal Scrollback Output -->
+          <div
+            id="terminal-output"
+            class="flex-1 overflow-y-auto p-3 font-mono text-xs sm:text-[13px] leading-relaxed space-y-1 select-text cursor-text"
+          ></div>
+
+          <!-- Interactive Stdin / GHCi Prompt Bar -->
+          <form id="terminal-form" class="shrink-0 bg-studio-bg border-t border-studio-border px-3 py-2 flex items-center gap-2">
+            <span id="terminal-prompt-label" class="font-mono text-xs sm:text-[13px] font-bold text-studio-purple shrink-0">
+              ghci&gt;
+            </span>
+            <input
+              id="terminal-input"
+              type="text"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="Enter Haskell expr, :help, :wasi, :ls, :compile, :run..."
+              class="flex-1 bg-transparent text-studio-fg font-mono text-xs sm:text-[13px] focus:outline-none placeholder-studio-muted/60 min-w-0"
+            />
+            <button
+              type="submit"
+              class="px-2.5 py-1 rounded-lg bg-studio-panel hover:bg-studio-hover border border-studio-border text-[11px] font-mono text-studio-cyan shrink-0 active:scale-95 transition"
+            >
+              Enter ↵
+            </button>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== GENERIC MODAL DIALOG (Replaces prompt/confirm/alert) ==================== -->
+  <div id="modal-overlay" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-studio-surface border border-studio-border rounded-2xl w-full max-w-sm p-4 shadow-2xl space-y-3">
+      <h3 id="modal-title" class="text-sm font-bold text-white">Modal Title</h3>
+      <p id="modal-desc" class="text-xs text-studio-muted leading-relaxed"></p>
+      <input
+        id="modal-input"
+        type="text"
+        class="hidden w-full px-3 py-2 rounded-xl bg-studio-bg border border-studio-border text-xs font-mono text-white focus:outline-none focus:border-studio-purple"
+      />
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="modal-cancel" class="px-3 py-1.5 rounded-xl bg-studio-panel hover:bg-studio-hover text-xs font-medium text-studio-fg border border-studio-border">
+          Cancel
+        </button>
+        <button id="modal-confirm" class="px-3.5 py-1.5 rounded-xl bg-studio-purple hover:bg-[#cbb0fa] text-xs font-semibold text-slate-950">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GHC WASM TOOLCHAIN & WASI CONFIG MODAL ==================== -->
+  <div id="toolchain-modal" class="fixed inset-0 bg-black/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-studio-surface border border-studio-border rounded-2xl w-full max-w-md p-4 shadow-2xl space-y-3.5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-studio-border pb-2.5">
         <div>
-          <label for="dialogFileName" class="block text-xs font-semibold text-slate-600 mb-1">File Name</label>
-          <input id="dialogFileName" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <h3 class="text-sm font-bold text-white">GHC WASM Toolchain &amp; WASI Config</h3>
+          <p class="text-[11px] text-studio-muted">Configure hosted ghc.wasm endpoints or import local WASI binaries</p>
         </div>
-        <div id="dialogLangRow">
-          <label for="dialogFileLang" class="block text-xs font-semibold text-slate-600 mb-1">Language</label>
-          <select id="dialogFileLang" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="python">Python (.py)</option>
-            <option value="javascript">JavaScript (.js)</option>
-            <option value="c">C (.c)</option>
-            <option value="cpp">C++ (.cpp)</option>
-            <option value="rust">Rust (.rs)</option>
-            <option value="go">Go (.go)</option>
-            <option value="haskell">Haskell (.hs)</option>
-          </select>
-        </div>
-        <div class="flex items-center justify-end gap-2 pt-1">
-          <button type="button" id="cancelFileDialogBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Cancel</button>
-          <button type="submit" class="px-4 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">Save</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL: WEB SHARE & SHARE TARGET ==================== -->
-  <div id="shareDialog" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-4 shadow-xl border border-slate-100 space-y-3.5">
-      <div class="flex items-center justify-between">
-        <h3 class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
-          <i data-lucide="share-2" class="w-4 h-4 text-indigo-600"></i>
-          <span>Share &amp; Share Target API</span>
-        </h3>
-        <button id="closeShareDialogBtn" type="button" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
-          <i data-lucide="x" class="w-4 h-4"></i>
+        <button id="btn-close-toolchain-modal" class="p-1.5 rounded-lg hover:bg-studio-panel text-studio-muted hover:text-white">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
         </button>
       </div>
 
-      <p class="text-xs text-slate-600">Share <strong id="shareActiveFileLabel" class="text-slate-900 font-mono">fortune.py</strong> via the Web Share sheet or copy a share link:</p>
-
-      <div class="grid grid-cols-2 gap-2">
-        <button id="triggerWebShareBtn" type="button" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">
-          <i data-lucide="send" class="w-3.5 h-3.5"></i>
-          <span>Web Share</span>
-        </button>
-        <button id="copyShareLinkBtn" type="button" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
-          <i data-lucide="link" class="w-3.5 h-3.5"></i>
-          <span>Copy Link</span>
-        </button>
+      <!-- Hosted Endpoint URLs -->
+      <div class="space-y-2.5">
+        <div>
+          <label class="block text-[11px] font-semibold text-studio-fg mb-1">
+            Hosted <code class="text-studio-cyan">wasm32-wasi-ghc.wasm</code> URL
+          </label>
+          <input
+            id="cfg-ghc-url"
+            type="url"
+            placeholder="https://your-cdn.example.com/ghc-9.8/wasm32-wasi-ghc.wasm"
+            class="w-full px-3 py-2 rounded-xl bg-studio-bg border border-studio-border text-xs font-mono text-white focus:outline-none focus:border-studio-purple"
+          />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-studio-fg mb-1">
+            Hosted Sysroot Bundle URL <span class="text-studio-muted font-normal">(JSON map of /ghc-libdir files)</span>
+          </label>
+          <input
+            id="cfg-sysroot-url"
+            type="url"
+            placeholder="https://your-cdn.example.com/ghc-9.8/sysroot.json"
+            class="w-full px-3 py-2 rounded-xl bg-studio-bg border border-studio-border text-xs font-mono text-white focus:outline-none focus:border-studio-purple"
+          />
+        </div>
       </div>
 
-      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
-        <p class="text-[11px] font-bold text-slate-800 flex items-center gap-1">
-          <i data-lucide="inbox" class="w-3.5 h-3.5 text-emerald-600"></i>
-          <span>Share Target Receiver (?title=...&amp;text=...&amp;url=...)</span>
+      <!-- Load Local .wasm Binaries Directly into IndexedDB -->
+      <div class="p-3 rounded-xl bg-studio-bg/80 border border-studio-border space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-white">Local Disk WASM Binaries</span>
+          <span class="text-[10px] font-mono text-studio-purple">Offline Ready</span>
+        </div>
+        <p class="text-[11px] text-studio-muted leading-relaxed">
+          Import a locally built <code class="text-studio-cyan">wasm32-wasi-ghc.wasm</code> / sysroot JSON into IndexedDB, or execute any compiled WASI <code class="text-studio-cyan">.wasm</code> binary directly:
         </p>
-        <p class="text-[11px] text-slate-500">Incoming shared snippets or launchQueue files open automatically in a new file.</p>
-        <button id="testShareTargetBtn" type="button" class="w-full py-1.5 px-3 rounded-lg bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold cursor-pointer">
-          Simulate Incoming Shared Code
+        <div class="grid grid-cols-3 gap-1.5 pt-1">
+          <label class="px-2 py-2 rounded-xl bg-studio-panel hover:bg-studio-hover border border-studio-border text-[11px] font-medium text-studio-fg flex items-center justify-center text-center cursor-pointer transition">
+            <span>Load ghc.wasm</span>
+            <input id="input-local-ghc-wasm" type="file" accept=".wasm" class="hidden" />
+          </label>
+          <label class="px-2 py-2 rounded-xl bg-studio-panel hover:bg-studio-hover border border-studio-border text-[11px] font-medium text-studio-fg flex items-center justify-center text-center cursor-pointer transition">
+            <span>Load Sysroot</span>
+            <input id="input-local-sysroot" type="file" accept=".json" class="hidden" />
+          </label>
+          <label class="px-2 py-2 rounded-xl bg-studio-panel hover:bg-studio-hover border border-studio-border text-[11px] font-medium text-studio-cyan flex items-center justify-center text-center cursor-pointer transition">
+            <span>Run .wasm</span>
+            <input id="input-run-standalone-wasm" type="file" accept=".wasm" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <!-- IndexedDB Cache Diagnostics -->
+      <div class="p-2.5 rounded-xl bg-studio-panel/60 border border-studio-border flex items-center justify-between text-[11px] font-mono">
+        <span id="cfg-cache-status" class="text-studio-muted truncate pr-2">IndexedDB Cache: Empty</span>
+        <button id="btn-clear-wasm-cache" class="shrink-0 px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-studio-red border border-red-500/30 transition">
+          Purge Cache
+        </button>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="btn-save-toolchain-cfg" class="w-full py-2 rounded-xl bg-studio-purple hover:bg-[#cbb0fa] text-xs font-semibold text-slate-950 transition">
+          Save Endpoint Configuration
         </button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== NOTIFICATION TOAST ==================== -->
-  <div id="toast" role="status" aria-live="polite" class="fixed bottom-14 md:bottom-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 max-w-[90vw]">
-    <div class="bg-slate-900 text-white px-3.5 py-2 rounded-full shadow-lg flex items-center gap-2 text-xs font-semibold border border-slate-700">
-      <i id="toastIcon" data-lucide="check-circle" class="w-4 h-4 text-emerald-400 shrink-0"></i>
-      <span id="toastText" class="truncate">Done!</span>
-    </div>
-  </div>
+  <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
+  <div
+    id="toast-container"
+    class="fixed bottom-14 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2"
+  ></div>
 
-  <!-- ==================== APP SCRIPT ==================== -->
-  <script>
-    (function () {
-      'use strict';
+  <!-- ==================== MAIN APPLICATION MODULE (CodeMirror 6 + IndexedDB + WASI Worker) ==================== -->
+  <script type="text/plain" id="ghc-worker-src">
+      const BASE = 'https://haskell-wasm.github.io/ghc-in-browser/';
+      let runGhc, rootfs, shim;
+      let stage = 'starting';
+      const send = (type, text) => self.postMessage({ type, text });
+      const step = (name) => { stage = name; send('progress', name); };
+      const describe = (e) => String((e && (e.stack || e.message)) || e);
+      self.addEventListener('error', (e) => send('stderr',
+        'Worker error while ' + stage + ': ' + e.message + ' (' + e.filename + ':' + e.lineno + ')'));
+      self.addEventListener('unhandledrejection', (e) => send('stderr',
+        'Worker rejection while ' + stage + ': ' + describe(e.reason)));
 
-      // -----------------------------------------------------------------------
-      // 1. WEB APP MANIFEST WITH SHARE_TARGET
-      // -----------------------------------------------------------------------
-      try {
-        const manifest = {
-          name: 'KidsCode Studio',
-          short_name: 'KidsCode',
-          start_url: './',
-          display: 'standalone',
-          background_color: '#f8fafc',
-          theme_color: '#4f46e5',
-          share_target: {
-            action: './',
-            method: 'GET',
-            enctype: 'application/x-www-form-urlencoded',
-            params: {
-              title: 'title',
-              text: 'text',
-              url: 'url'
-            }
+      async function fetchBytes(url) {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status + ' for ' + url);
+        const reader = res.body.getReader();
+        const chunks = [];
+        let got = 0, shown = 0;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+          got += value.length;
+          if (got - shown > 1048576) {
+            shown = got;
+            send('progress', (got / 1048576).toFixed(1) + ' MB received');
           }
-        };
-        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-        const link = document.createElement('link');
-        link.rel = 'manifest';
-        link.href = URL.createObjectURL(blob);
-        document.head.appendChild(link);
-      } catch (e) {
-        console.warn('Manifest setup skipped:', e);
+        }
+        return new Uint8Array(await new Blob(chunks).arrayBuffer());
       }
 
-      // -----------------------------------------------------------------------
-      // 2. LANGUAGES & SCHOOL KIDS TEMPLATES
-      // -----------------------------------------------------------------------
-      const LANGS = {
-        python: {
-          label: 'Python',
-          ext: 'py',
-          badge: 'PYTHON (.PY)',
-          piston: 'python',
-          wandbox: 'cpython-3.11.4',
-          kw: /\b(def|return|if|elif|else|for|while|in|import|from|as|True|False|None|and|or|not|print|random|choice)\b/g
-        },
-        javascript: {
-          label: 'JavaScript',
-          ext: 'js',
-          badge: 'JAVASCRIPT (.JS)',
-          piston: 'javascript',
-          kw: /\b(const|let|var|function|return|if|else|for|while|of|true|false|null|console)\b/g
-        },
-        c: {
-          label: 'C',
-          ext: 'c',
-          badge: 'C (.C)',
-          piston: 'c',
-          wandbox: 'gcc-head',
-          kw: /\b(int|char|float|void|return|if|else|for|while|include|printf)\b/g
-        },
-        cpp: {
-          label: 'C++',
-          ext: 'cpp',
-          badge: 'C++ (.CPP)',
-          piston: 'c++',
-          wandbox: 'gcc-head',
-          kw: /\b(int|char|double|bool|void|return|if|else|for|while|using|namespace|std|cout|endl|include)\b/g
-        },
-        rust: {
-          label: 'Rust',
-          ext: 'rs',
-          badge: 'RUST (.RS)',
-          piston: 'rust',
-          wandbox: 'rust-head',
-          kw: /\b(fn|let|mut|if|else|for|in|return|println|usize|str)\b/g
-        },
-        go: {
-          label: 'Go',
-          ext: 'go',
-          badge: 'GO (.GO)',
-          piston: 'go',
-          wandbox: 'go-head',
-          kw: /\b(package|import|func|var|const|if|else|for|range|return|struct|fmt|Println|Printf|string)\b/g
-        },
-        haskell: {
-          label: 'Haskell',
-          ext: 'hs',
-          badge: 'HASKELL (.HS)',
-          piston: 'haskell',
-          wandbox: 'ghc-head',
-          kw: /\b(module|where|import|let|in|if|then|else|do|main|putStrLn|print|show|map|Int)\b/g
+      async function load() {
+        // Must be the same shim URL that dyld.mjs imports
+        step('loading the WASI library');
+        shim = await import('https://esm.sh/gh/haskell-wasm/browser_wasi_shim');
+        step('loading dyld.mjs');
+        const { DyLDBrowserHost, main } = await import(BASE + 'dyld.mjs');
+        const { ConsoleStdout, File, OpenFile, PreopenDirectory, WASI } = shim;
+        rootfs = new PreopenDirectory('/', []);
+        const tar = new WASI(['bsdtar.wasm', '-x'], [], [
+          new OpenFile(new File(new Uint8Array(), { readonly: true })),
+          ConsoleStdout.lineBuffered((m) => console.info(m)),
+          ConsoleStdout.lineBuffered((m) => console.warn(m)),
+          rootfs
+        ], { debug: false });
+        step('downloading GHC');
+        const [{ instance }, bytes] = await Promise.all([
+          WebAssembly.instantiateStreaming(
+            fetch('https://haskell-wasm.github.io/bsdtar-wasm/bsdtar.wasm'),
+            { wasi_snapshot_preview1: tar.wasiImport }),
+          fetchBytes(BASE + 'rootfs.tar.zst')
+        ]);
+        step('unpacking GHC');
+        tar.fds[0] = new OpenFile(new File(bytes, { readonly: true }));
+        tar.start(instance);
+        step('linking GHC');
+        const dyld = await main({
+          rpc: new DyLDBrowserHost({
+            rootfs,
+            stdout: (m) => send('stdout', m),
+            stderr: (m) => send('stderr', m)
+          }),
+          searchDirs: ['/tmp/clib', '/tmp/hslib/lib/wasm32-wasi-ghc-9.14.0.20251031-inplace'],
+          mainSoPath: '/tmp/libplayground001.so',
+          args: ['libplayground001.so', '+RTS', '-c', '-RTS'],
+          isIserv: false
+        });
+        step('initialising GHC');
+        runGhc = await dyld.exportFuncs.myMain('/tmp/hslib/lib');
+      }
+
+      // Put the other project modules where GHC can import them
+      function mountModules(files) {
+        const { Directory, File } = shim;
+        const tmp = rootfs.dir.contents.get('tmp');
+        const ws = new Directory(new Map());
+        tmp.contents.set('ws', ws);
+        for (const [path, text] of Object.entries(files)) {
+          const parts = path.split('/').filter(Boolean);
+          const name = parts.pop();
+          let dir = ws;
+          for (const part of parts) {
+            if (!dir.contents.has(part)) dir.contents.set(part, new Directory(new Map()));
+            dir = dir.contents.get(part);
+          }
+          dir.contents.set(name, new File(new TextEncoder().encode(text)));
+        }
+      }
+
+      self.onmessage = async ({ data }) => {
+        try {
+          if (data.type === 'load') {
+            await load();
+            send('ready');
+          } else {
+            stage = 'running your program';
+            mountModules(data.modules);
+            await runGhc('-i/tmp/ws', data.source);
+            send('done');
+          }
+        } catch (err) {
+          send(data.type === 'load' ? 'load-error' : 'run-error', 'Failed while ' + stage + ': ' + describe(err));
         }
       };
+    </script>
 
-      const TEMPLATES = [
-        {
-          id: 'magic-fortune-teller',
-          title: 'Magic Fortune Teller',
-          language: 'python',
-          filename: 'fortune.py',
-          emoji: '🔮',
-          concept: 'Random Choices & Functions',
-          description: 'Ask a fun question and pick a sparkling answer using random selection and functions!',
-          content: `# 🔮 Magic Fortune Teller (Python)
-# Concept: Functions & choosing random answers!
-import random
+  <script type="module">
+    import { EditorState, Compartment } from 'https://esm.sh/@codemirror/state@6.4.1';
+    import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection } from 'https://esm.sh/@codemirror/view@6.28.6';
+    import { defaultKeymap, history, historyKeymap, undo, redo, indentWithTab } from 'https://esm.sh/@codemirror/commands@6.6.0';
+    import { StreamLanguage, syntaxHighlighting, HighlightStyle, foldGutter, foldService, foldAll, unfoldAll, bracketMatching } from 'https://esm.sh/@codemirror/language@6.10.2';
+    import { haskell } from 'https://esm.sh/@codemirror/legacy-modes@6.4.0/mode/haskell';
+    import { autocompletion, completionKeymap } from 'https://esm.sh/@codemirror/autocomplete@6.17.0';
+    import { tags } from 'https://esm.sh/@lezer/highlight@1.2.1';
 
-answers = [
-    "🌟 Yes! Big adventures are ahead!",
-    "🚀 Definitely, if you practice today!",
-    "🌈 Ask again after a snack break!",
-    "✨ The stars say: Super lucky!"
-]
+    // =========================================================================
+    // 1. DEFAULT HASKELL SAMPLE MODULES
+    // =========================================================================
+    const DEFAULT_FILES = {
+      'Main.hs': `{-# LANGUAGE OverloadedStrings #-}
+-- Main.hs — Entry point compiled via wasm32-wasi-ghc
+-- Tip: Click the large 20px purple chevrons in the gutter to fold blocks!
 
-def ask_fortune(question):
-    reply = random.choice(answers)
-    print("Question:", question)
-    print("Oracle says:", reply)
-    print("-" * 34)
+module Main where
 
-ask_fortune("Will my robot win the race?")
-ask_fortune("Will I learn a cool new trick?")
-`
-        },
-        {
-          id: 'robot-dance-party',
-          title: 'Robot Dance Party',
-          language: 'javascript',
-          filename: 'dance_party.js',
-          emoji: '🤖',
-          concept: 'Sequences & Stage Log',
-          description: 'Choreograph a silly dance routine for your robot crew on the stage log!',
-          content: `// 🤖 Robot Dance Party (JavaScript)
-// Concept: Step-by-step sequences & stage logs
-const moves = [
-  "🤖 Boogie Left",
-  "🕺 Spin & Sparkle",
-  "🪩 Moonwalk Slide",
-  "🎉 Freeze Pose!"
-];
+import QuickSort (qsort)
+import Parser (evalExpr)
 
-console.log("🎶 DJ Bot started the dance party!");
-moves.forEach((move, idx) => {
-  console.log(\`Beat \${idx + 1}: \${move}\`);
-});
-console.log("🏆 Crowd cheers! Encore!");
-`
-        },
-        {
-          id: 'secret-spy-cipher',
-          title: 'Secret Spy Cipher',
-          language: 'c',
-          filename: 'spy_cipher.c',
-          emoji: '🕵️',
-          concept: 'Caesar Shift & Message Encoding',
-          description: 'Shift alphabet letters forward to lock and unlock secret spy messages in C!',
-          content: `// 🕵️ Secret Spy Cipher (C)
-// Concept: Caesar shift (+3) to encode a secret message
-#include <stdio.h>
+-- | Lazy infinite Fibonacci sequence
+fibs :: [Integer]
+fibs = 0 : 1 : zipWith (+) fibs (tail fibs)
 
-int main() {
-    char msg[] = "MEET AT TREEHOUSE";
-    int shift = 3;
-
-    printf("Plain Message : %s\\n", msg);
-
-    for (int i = 0; msg[i] != '\\0'; i++) {
-        if (msg[i] >= 'A' && msg[i] <= 'Z') {
-            msg[i] = ((msg[i] - 'A' + shift) % 26) + 'A';
-        }
-    }
-
-    printf("Secret Cipher : %s\\n", msg);
-    return 0;
-}
-`
-        },
-        {
-          id: 'space-rocket-countdown',
-          title: 'Space Rocket Countdown',
-          language: 'cpp',
-          filename: 'rocket_countdown.cpp',
-          emoji: '🚀',
-          concept: 'Blastoff Loop & Thrust Check',
-          description: 'Check engine thrust and count down to blastoff with a C++ loop!',
-          content: `// 🚀 Space Rocket Countdown (C++)
-// Concept: Countdown loop & thrust readiness check
-#include <iostream>
-using namespace std;
-
-int main() {
-    int thrustPercent = 100;
-    cout << "Thrust Check: " << thrustPercent << "% READY!" << endl;
-
-    for (int t = 5; t >= 1; t--) {
-        cout << "T-" << t << "... engines humming!" << endl;
-    }
-
-    cout << "🔥 LIFTOFF! Heading to orbit!" << endl;
-    return 0;
-}
-`
-        },
-        {
-          id: 'treasure-hunt-map',
-          title: 'Treasure Hunt Map',
-          language: 'rust',
-          filename: 'treasure_map.rs',
-          emoji: '🗺️',
-          concept: 'Grid Coordinates Adventure',
-          description: 'Follow map coordinates across a grid to dig up buried treasure in Rust!',
-          content: `// 🗺️ Treasure Hunt Map (Rust)
-// Concept: Navigating (x, y) grid coordinates
-fn main() {
-    let steps = [(0, 0), (1, 2), (3, 2), (4, 4)];
-    let treasure_spot = (4, 4);
-
-    println!("🗺️ Starting treasure hunt on grid...");
-    for (step_num, (x, y)) in steps.iter().enumerate() {
-        println!("Step {}: Explorer at grid ({}, {})", step_num + 1, x, y);
-        if (*x, *y) == treasure_spot {
-            println!("💎 Found the golden chest at ({}, {})!", x, y);
-        }
-    }
-}
-`
-        },
-        {
-          id: 'animal-sound-zoo',
-          title: 'Animal Sound Zoo',
-          language: 'go',
-          filename: 'zoo_sounds.go',
-          emoji: '🦁',
-          concept: 'Structs & Functions with Cute Animals',
-          description: 'Create cute zoo animals with structs and methods that speak their own sounds!',
-          content: `// 🦁 Animal Sound Zoo (Go)
-// Concept: Structs & functions for friendly zoo animals
-package main
-
-import "fmt"
-
-type Animal struct {
-	Name  string
-	Emoji string
-	Sound string
-}
-
-func speak(a Animal) {
-	fmt.Printf("%s %s says: \"%s!\"\\n", a.Emoji, a.Name, a.Sound)
-}
-
-func main() {
-	zoo := []Animal{
-		{Name: "Leo the Lion", Emoji: "🦁", Sound: "Roar"},
-		{Name: "Pip the Duck", Emoji: "🦆", Sound: "Quack"},
-		{Name: "Mochi the Cat", Emoji: "🐱", Sound: "Meow"},
-	}
-
-	fmt.Println("🎪 Welcome to KidsCode Zoo!")
-	for _, pet := range zoo {
-		speak(pet)
-	}
-}
-`
-        },
-        {
-          id: 'math-wizard-doubles',
-          title: 'Math Wizard Doubles',
-          language: 'haskell',
-          filename: 'wizard_doubles.hs',
-          emoji: '🧙‍♂️',
-          concept: 'Pure Functions & List Doubling',
-          description: 'Cast a pure math spell in Haskell that doubles every number in a list!',
-          content: `-- 🧙‍♂️ Math Wizard Doubles (Haskell)
--- Concept: Pure functions & doubling a list of numbers
-doubleSpell :: Int -> Int
-doubleSpell n = n * 2
+-- | Factorial with pattern matching and guards
+factorial :: Integer -> Integer
+factorial n
+  | n < 0     = error "Negative input not allowed"
+  | n == 0    = 1
+  | otherwise = n * factorial (n - 1)
 
 main :: IO ()
 main = do
-    let numbers = [1, 2, 3, 4, 5]
-    let doubled = map doubleSpell numbers
-    putStrLn "✨ Original numbers:"
-    print numbers
-    putStrLn "⚡ Doubled by Math Wizard:"
-    print doubled
+  putStrLn "=== λ Haskell Studio (GHC WASM + WASI) ==="
+  putStrLn ("First 10 Fibonacci numbers: " ++ show (take 10 fibs))
+  putStrLn ("10! = " ++ show (factorial 10))
+  let unsorted = [42, 7, 19, 3, 88, 15, 1, 64]
+  putStrLn ("QuickSorted: " ++ show (qsort unsorted))
+  putStrLn ("Parsed expression '(12 + 30) * 2': " ++ show (evalExpr "(12 + 30) * 2"))
+  putStrLn "Done."
+`,
+      'QuickSort.hs': `-- QuickSort.hs — Polymorphic sorting & binary search
+
+module QuickSort (qsort, binarySearch) where
+
+-- | Classic polymorphic QuickSort
+qsort :: Ord a => [a] -> [a]
+qsort []     = []
+qsort (x:xs) = qsort smaller ++ [x] ++ qsort larger
+  where
+    smaller = [a | a <- xs, a <= x]
+    larger  = [b | b <- xs, b > x]
+
+-- | Recursive Binary Search on a sorted list
+binarySearch :: Ord a => a -> [a] -> Maybe Int
+binarySearch target xs = go 0 (length xs - 1)
+  where
+    go lo hi
+      | lo > hi          = Nothing
+      | midVal == target = Just mid
+      | midVal < target  = go (mid + 1) hi
+      | otherwise        = go lo (mid - 1)
+      where
+        mid    = (lo + hi) \`div\` 2
+        midVal = xs !! mid
+`,
+      'Parser.hs': `-- Parser.hs — Pure functional recursive-descent arithmetic parser
+
+module Parser (Expr(..), evalExpr) where
+
+import Data.Char (isDigit, isSpace)
+
+data Expr
+  = Lit Int
+  | Add Expr Expr
+  | Sub Expr Expr
+  | Mul Expr Expr
+  deriving (Show, Eq)
+
+eval :: Expr -> Int
+eval (Lit n)   = n
+eval (Add a b) = eval a + eval b
+eval (Sub a b) = eval a - eval b
+eval (Mul a b) = eval a * eval b
+
+evalExpr :: String -> Either String Int
+evalExpr input =
+  case parseAdd (filter (not . isSpace) input) of
+    Just (ast, "") -> Right (eval ast)
+    Just (_, rest) -> Left ("Unexpected trailing input: " ++ rest)
+    Nothing        -> Left "Syntax error in expression"
+
+parseAdd :: String -> Maybe (Expr, String)
+parseAdd s = do
+  (lhs, r1) <- parseMul s
+  loop lhs r1
+  where
+    loop acc ('+':rest) = do
+      (rhs, r2) <- parseMul rest
+      loop (Add acc rhs) r2
+    loop acc ('-':rest) = do
+      (rhs, r2) <- parseMul rest
+      loop (Sub acc rhs) r2
+    loop acc rest = Just (acc, rest)
+
+parseMul :: String -> Maybe (Expr, String)
+parseMul s = do
+  (lhs, r1) <- parseAtom s
+  loop lhs r1
+  where
+    loop acc ('*':rest) = do
+      (rhs, r2) <- parseAtom rest
+      loop (Mul acc rhs) r2
+    loop acc rest = Just (acc, rest)
+
+parseAtom :: String -> Maybe (Expr, String)
+parseAtom ('(':rest) = do
+  (inner, r1) <- parseAdd rest
+  case r1 of
+    (')':r2) -> Just (inner, r2)
+    _        -> Nothing
+parseAtom s =
+  case span isDigit s of
+    ("", _)     -> Nothing
+    (digits, r) -> Just (Lit (read digits), r)
 `
-        }
-      ];
+    };
 
-      // -----------------------------------------------------------------------
-      // 3. DOMPURIFY SANITIZATION
-      // -----------------------------------------------------------------------
-      function sanitizeText(val) {
-        const str = val == null ? '' : String(val);
-        if (window.DOMPurify && typeof window.DOMPurify.sanitize === 'function') {
-          return window.DOMPurify.sanitize(str, { ALLOWED_TAGS: [], ALLOWED_ATTR: [] });
-        }
-        const div = document.createElement('div');
-        div.textContent = str;
-        return div.innerHTML;
+    // =========================================================================
+    // 2. INDEXEDDB VIRTUAL FILE SYSTEM ('haskell-studio-fs') + TOOLCHAIN STORE
+    // =========================================================================
+    const FS_DB_NAME = 'haskell-studio-fs';
+    const FS_DB_VERSION = 1;
+    const TOOLCHAIN_DB_NAME = 'ghc-wasm-toolchain';
+    const TOOLCHAIN_DB_VERSION = 1;
+
+    class StudioStorage {
+      constructor() {
+        this.fsDb = null;
+        this.tcDb = null;
       }
 
-      function sanitizeHTML(dirtyHtml) {
-        if (window.DOMPurify && typeof window.DOMPurify.sanitize === 'function') {
-          return window.DOMPurify.sanitize(dirtyHtml, {
-            ALLOWED_TAGS: ['div', 'p', 'pre', 'span', 'strong', 'em', 'br', 'code'],
-            ALLOWED_ATTR: ['class']
-          });
-        }
-        return sanitizeText(dirtyHtml);
+      async init() {
+        this.fsDb = await this.openDb(FS_DB_NAME, FS_DB_VERSION, (db) => {
+          if (!db.objectStoreNames.contains('files')) {
+            db.createObjectStore('files', { keyPath: 'name' });
+          }
+          if (!db.objectStoreNames.contains('settings')) {
+            db.createObjectStore('settings', { keyPath: 'key' });
+          }
+        });
+
+        this.tcDb = await this.openDb(TOOLCHAIN_DB_NAME, TOOLCHAIN_DB_VERSION, (db) => {
+          if (!db.objectStoreNames.contains('artifacts')) {
+            db.createObjectStore('artifacts', { keyPath: 'id' });
+          }
+        });
       }
 
-      // -----------------------------------------------------------------------
-      // 4. INDEXEDDB STORAGE (KidsCodeStudioDB)
-      // -----------------------------------------------------------------------
-      const DB_NAME = 'KidsCodeStudioDB';
-      const STORE_NAME = 'files';
+      openDb(name, version, upgradeCb) {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(name, version);
+          req.onupgradeneeded = (e) => upgradeCb(e.target.result);
+          req.onsuccess = (e) => resolve(e.target.result);
+          req.onerror = (e) => reject(e.target.error);
+        });
+      }
 
-      const StoreDB = {
-        db: null,
-        open() {
-          return new Promise((resolve, reject) => {
-            if (!('indexedDB' in window)) {
-              reject(new Error('IndexedDB not supported'));
+      async getAllFiles() {
+        return new Promise((resolve, reject) => {
+          const tx = this.fsDb.transaction('files', 'readonly');
+          const req = tx.objectStore('files').getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async saveFile(name, content) {
+        return new Promise((resolve, reject) => {
+          const tx = this.fsDb.transaction('files', 'readwrite');
+          const req = tx.objectStore('files').put({ name, content, updatedAt: Date.now() });
+          req.onsuccess = () => resolve();
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async deleteFile(name) {
+        return new Promise((resolve, reject) => {
+          const tx = this.fsDb.transaction('files', 'readwrite');
+          const req = tx.objectStore('files').delete(name);
+          req.onsuccess = () => resolve();
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async getSetting(key, fallback = null) {
+        return new Promise((resolve) => {
+          const tx = this.fsDb.transaction('settings', 'readonly');
+          const req = tx.objectStore('settings').get(key);
+          req.onsuccess = () => resolve(req.result ? req.result.value : fallback);
+          req.onerror = () => resolve(fallback);
+        });
+      }
+
+      async setSetting(key, value) {
+        return new Promise((resolve, reject) => {
+          const tx = this.fsDb.transaction('settings', 'readwrite');
+          const req = tx.objectStore('settings').put({ key, value });
+          req.onsuccess = () => resolve();
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async getArtifact(id) {
+        return new Promise((resolve) => {
+          const tx = this.tcDb.transaction('artifacts', 'readonly');
+          const req = tx.objectStore('artifacts').get(id);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      }
+
+      async saveArtifact(record) {
+        return new Promise((resolve, reject) => {
+          const tx = this.tcDb.transaction('artifacts', 'readwrite');
+          const req = tx.objectStore('artifacts').put({ ...record, cachedAt: Date.now() });
+          req.onsuccess = () => resolve();
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async clearArtifacts() {
+        return new Promise((resolve, reject) => {
+          const tx = this.tcDb.transaction('artifacts', 'readwrite');
+          const req = tx.objectStore('artifacts').clear();
+          req.onsuccess = () => resolve();
+          req.onerror = () => reject(req.error);
+        });
+      }
+    }
+
+    const storage = new StudioStorage();
+
+    // =========================================================================
+    // 3. ORMOLU-INSPIRED HASKELL CODE BEAUTIFIER
+    // =========================================================================
+    function formatHaskellCode(source) {
+      const lines = source.replace(/\r\n/g, '\n').split('\n');
+      const formatted = [];
+      let prevBlank = false;
+
+      for (let i = 0; i < lines.length; i++) {
+        let line = lines[i].replace(/\s+$/g, '');
+
+        if (line.trim() === '') {
+          if (!prevBlank && formatted.length > 0) {
+            formatted.push('');
+            prevBlank = true;
+          }
+          continue;
+        }
+        prevBlank = false;
+
+        const leadingMatch = line.match(/^[\t ]*/);
+        const leadingSpaces = leadingMatch[0].replace(/\t/g, '  ');
+        let body = line.slice(leadingMatch[0].length);
+
+        if (!body.startsWith('--') && !body.startsWith('{-#')) {
+          let codePart = body;
+          let commentPart = '';
+          let inStr = false;
+
+          for (let c = 0; c < body.length - 1; c++) {
+            if (body[c] === '"' && body[c - 1] !== '\\') inStr = !inStr;
+            if (!inStr && body[c] === '-' && body[c + 1] === '-') {
+              codePart = body.slice(0, c).replace(/\s+$/g, '');
+              commentPart = '  ' + body.slice(c);
+              break;
+            }
+          }
+
+          codePart = normalizeHaskellOperators(codePart);
+          body = codePart + commentPart;
+        }
+
+        formatted.push(leadingSpaces + body);
+      }
+
+      while (formatted.length > 0 && formatted[formatted.length - 1] === '') {
+        formatted.pop();
+      }
+      return formatted.join('\n') + '\n';
+    }
+
+    function normalizeHaskellOperators(code) {
+      const parts = code.split(/("(?:\\.|[^"\\])*")/g);
+      return parts.map((segment, idx) => {
+        if (idx % 2 === 1) return segment;
+        return segment
+          .replace(/\s*::\s*/g, ' :: ')
+          .replace(/\s*->\s*/g, ' -> ')
+          .replace(/\s*=>\s*/g, ' => ')
+          .replace(/\s*<-\s*/g, ' <- ')
+          .replace(/\s*\+\+\s*/g, ' ++ ')
+          .replace(/,\s*/g, ', ')
+          .replace(/\s+,/g, ',');
+      }).join('');
+    }
+
+    // =========================================================================
+    // 4. CODEMIRROR 6 SETUP: HASKELL HIGHLIGHTING, 20PX FOLDING CHEVRONS & ZOOM
+    // =========================================================================
+    const haskellHighlightStyle = HighlightStyle.define([
+      { tag: tags.keyword, color: '#bd93f9', fontWeight: '600' },
+      { tag: tags.operator, color: '#89ddff' },
+      { tag: tags.variableName, color: '#d8dee9' },
+      { tag: tags.typeName, color: '#82aaff', fontWeight: '500' },
+      { tag: tags.number, color: '#f78c6c' },
+      { tag: tags.string, color: '#c3e88d' },
+      { tag: tags.character, color: '#c3e88d' },
+      { tag: tags.comment, color: '#5c6682', fontStyle: 'italic' },
+      { tag: tags.atom, color: '#ffcb6b' },
+      { tag: tags.meta, color: '#89ddff' },
+    ]);
+
+    // Indentation-aware Haskell Block Folding Service
+    const haskellFoldService = foldService.of((state, lineStart) => {
+      const line = state.doc.lineAt(lineStart);
+      const text = line.text;
+      const trimmed = text.trim();
+      if (!trimmed || trimmed.startsWith('--')) return null;
+
+      const baseIndent = text.search(/\S/);
+      if (baseIndent === -1) return null;
+
+      let lastFoldLine = line.number;
+      for (let n = line.number + 1; n <= state.doc.lines; n++) {
+        const nextLine = state.doc.line(n);
+        const nextTrimmed = nextLine.text.trim();
+        if (nextTrimmed === '') continue;
+        const nextIndent = nextLine.text.search(/\S/);
+        if (nextIndent > baseIndent) {
+          lastFoldLine = n;
+        } else {
+          break;
+        }
+      }
+
+      if (lastFoldLine > line.number) {
+        return {
+          from: line.to,
+          to: state.doc.line(lastFoldLine).to
+        };
+      }
+      return null;
+    });
+
+    const HASKELL_COMPLETIONS = [
+      // Pragmas & Keywords
+      { label: '{-# LANGUAGE OverloadedStrings #-}', type: 'keyword', info: 'GHC Language Pragma' },
+      { label: '{-# LANGUAGE DeriveGeneric #-}', type: 'keyword', info: 'GHC Language Pragma' },
+      { label: 'module', type: 'keyword', info: 'Module declaration' },
+      { label: 'import', type: 'keyword', info: 'Import module' },
+      { label: 'qualified', type: 'keyword', info: 'Qualified module import' },
+      { label: 'where', type: 'keyword', info: 'Local declarations block' },
+      { label: 'let', type: 'keyword', info: 'Local expression binding' },
+      { label: 'in', type: 'keyword', info: 'Body of let expression' },
+      { label: 'case', type: 'keyword', info: 'Pattern match expression' },
+      { label: 'of', type: 'keyword', info: 'Branches of case expression' },
+      { label: 'do', type: 'keyword', info: 'Monadic do-notation block' },
+      { label: 'data', type: 'keyword', info: 'Algebraic data type definition' },
+      { label: 'type', type: 'keyword', info: 'Type synonym' },
+      { label: 'newtype', type: 'keyword', info: 'Single-constructor wrapper type' },
+      { label: 'class', type: 'keyword', info: 'Typeclass declaration' },
+      { label: 'instance', type: 'keyword', info: 'Typeclass instance' },
+      { label: 'deriving', type: 'keyword', info: 'Derive standard typeclasses' },
+      { label: 'otherwise', type: 'constant', info: 'Alias for True in guards' },
+      // Prelude Functions
+      { label: 'putStrLn', type: 'function', detail: 'String -> IO ()' },
+      { label: 'putStr', type: 'function', detail: 'String -> IO ()' },
+      { label: 'getLine', type: 'function', detail: 'IO String' },
+      { label: 'readLn', type: 'function', detail: 'Read a => IO a' },
+      { label: 'print', type: 'function', detail: 'Show a => a -> IO ()' },
+      { label: 'map', type: 'function', detail: '(a -> b) -> [a] -> [b]' },
+      { label: 'filter', type: 'function', detail: '(a -> Bool) -> [a] -> [a]' },
+      { label: 'foldr', type: 'function', detail: '(a -> b -> b) -> b -> [a] -> b' },
+      { label: 'foldl', type: 'function', detail: '(b -> a -> b) -> b -> [a] -> b' },
+      { label: 'zipWith', type: 'function', detail: '(a -> b -> c) -> [a] -> [b] -> [c]' },
+      { label: 'take', type: 'function', detail: 'Int -> [a] -> [a]' },
+      { label: 'drop', type: 'function', detail: 'Int -> [a] -> [a]' },
+      { label: 'head', type: 'function', detail: '[a] -> a' },
+      { label: 'tail', type: 'function', detail: '[a] -> [a]' },
+      { label: 'length', type: 'function', detail: 'Foldable t => t a -> Int' },
+      { label: 'reverse', type: 'function', detail: '[a] -> [a]' },
+      { label: 'sum', type: 'function', detail: '(Foldable t, Num a) => t a -> a' },
+      { label: 'product', type: 'function', detail: '(Foldable t, Num a) => t a -> a' },
+      { label: 'show', type: 'function', detail: 'Show a => a -> String' },
+      { label: 'read', type: 'function', detail: 'Read a => String -> a' },
+      { label: 'fmap', type: 'function', detail: 'Functor f => (a -> b) -> f a -> f b' },
+      { label: 'pure', type: 'function', detail: 'Applicative f => a -> f a' },
+      { label: 'return', type: 'function', detail: 'Monad m => a -> m a' },
+      // Standard Types
+      { label: 'Maybe', type: 'type', detail: 'data Maybe a = Nothing | Just a' },
+      { label: 'Either', type: 'type', detail: 'data Either a b = Left a | Right b' },
+      { label: 'String', type: 'type', detail: 'type String = [Char]' },
+      { label: 'Int', type: 'type', detail: 'Fixed-precision integer' },
+      { label: 'Integer', type: 'type', detail: 'Arbitrary-precision integer' },
+      { label: 'Bool', type: 'type', detail: 'True | False' },
+      { label: 'IO', type: 'type', detail: 'IO Monad' },
+      { label: 'Ord', type: 'type', detail: 'Ordered typeclass' },
+      { label: 'Eq', type: 'type', detail: 'Equality typeclass' },
+      { label: 'Show', type: 'type', detail: 'String conversion typeclass' },
+    ];
+
+    function haskellCompletions(context) {
+      const word = context.matchBefore(/[a-zA-Z_{#'][a-zA-Z0-9_'{#-]*/);
+      if (!word || (word.from === word.to && !context.explicit)) return null;
+
+      const docText = context.state.doc.toString();
+      const dynamicSet = new Set();
+      const idRegex = /\b([a-zA-Z_][a-zA-Z0-9_']{2,})\b/g;
+      let match;
+      while ((match = idRegex.exec(docText)) !== null) {
+        dynamicSet.add(match[1]);
+      }
+
+      const knownLabels = new Set(HASKELL_COMPLETIONS.map(c => c.label));
+      const dynamicItems = Array.from(dynamicSet)
+        .filter(id => !knownLabels.has(id))
+        .map(id => ({ label: id, type: 'variable', detail: 'buffer' }));
+
+      return {
+        from: word.from,
+        options: [...HASKELL_COMPLETIONS, ...dynamicItems]
+      };
+    }
+
+    let currentZoomPct = 100;
+    const BASE_FONT_PX = 14;
+    const zoomCompartment = new Compartment();
+
+    function createZoomTheme(zoomPct) {
+      const px = Math.round(((BASE_FONT_PX * zoomPct) / 100) * 10) / 10;
+      return EditorView.theme({
+        '&': { fontSize: `${px}px` },
+        '.cm-content': { fontSize: `${px}px`, lineHeight: '1.6' },
+        '.cm-gutters': { fontSize: `${Math.max(11, px - 1)}px` }
+      });
+    }
+
+    // =========================================================================
+    // 5. REAL @bjorn3/browser_wasi_shim ES MODULE WEB WORKER MANAGER
+    // =========================================================================
+    const WASI_WORKER_SOURCE = `
+      import {
+        WASI,
+        File,
+        OpenFile,
+        ConsoleStdout,
+        PreopenDirectory,
+        Directory
+      } from 'https://esm.sh/@bjorn3/browser_wasi_shim@0.4.2';
+
+      const textEncoder = new TextEncoder();
+
+      // Convert flat path dictionary into nested WASI Directory tree
+      function buildDirectoryTree(fileEntries) {
+        const rootMap = new Map();
+
+        function ensureDir(dirMap, segments) {
+          if (segments.length === 0) return dirMap;
+          const [head, ...rest] = segments;
+          if (!dirMap.has(head)) {
+            dirMap.set(head, new Map());
+          }
+          const next = dirMap.get(head);
+          if (!(next instanceof Map)) {
+            throw new Error('Path collision in WASI virtual FS at: ' + head);
+          }
+          return ensureDir(next, rest);
+        }
+
+        for (const [rawPath, content] of Object.entries(fileEntries || {})) {
+          const clean = rawPath.replace(/^\\/+/, '');
+          if (!clean) continue;
+          const parts = clean.split('/');
+          const fileName = parts.pop();
+          const targetMap = ensureDir(rootMap, parts);
+          const bytes = content instanceof Uint8Array
+            ? content
+            : content instanceof ArrayBuffer
+            ? new Uint8Array(content)
+            : textEncoder.encode(String(content));
+          targetMap.set(fileName, new File(bytes));
+        }
+
+        function mapToDirectory(m) {
+          const contents = new Map();
+          for (const [name, val] of m.entries()) {
+            if (val instanceof Map) {
+              contents.set(name, mapToDirectory(val));
+            } else {
+              contents.set(name, val);
+            }
+          }
+          return new Directory(contents);
+        }
+
+        const rootContents = new Map();
+        for (const [name, val] of rootMap.entries()) {
+          if (val instanceof Map) {
+            rootContents.set(name, mapToDirectory(val));
+          } else {
+            rootContents.set(name, val);
+          }
+        }
+        return rootContents;
+      }
+
+      // Extract emitted files from PreopenDirectory after WASI execution
+      function extractFilesFromDir(dirObj, prefix = '') {
+        const out = {};
+        if (!dirObj || !dirObj.dir || !dirObj.dir.contents) return out;
+        for (const [name, entry] of dirObj.dir.contents.entries()) {
+          const fullPath = prefix ? prefix + '/' + name : name;
+          if (entry instanceof File) {
+            out[fullPath] = entry.data;
+          } else if (entry instanceof Directory) {
+            Object.assign(out, extractFilesFromDir({ dir: entry }, fullPath));
+          }
+        }
+        return out;
+      }
+
+      // Interactive Stdin File supporting both SharedArrayBuffer Atomics.wait and pre-queued input
+      class InteractiveStdinFile extends File {
+        constructor(sab, initialBytes) {
+          super(initialBytes || new Uint8Array(0));
+          this.sab = sab;
+          this.ctrl = sab ? new Int32Array(sab, 0, 4) : null;
+          this.dataView = sab ? new Uint8Array(sab, 16) : null;
+          this.offset = 0;
+        }
+
+        read(len) {
+          if (this.offset < this.data.length) {
+            const end = Math.min(this.data.length, this.offset + len);
+            const slice = this.data.slice(this.offset, end);
+            this.offset = end;
+            return slice;
+          }
+
+          if (this.ctrl && this.dataView) {
+            Atomics.store(this.ctrl, 0, 1);
+            self.postMessage({ type: 'stdin-request' });
+            Atomics.wait(this.ctrl, 0, 1);
+            const byteLen = Atomics.load(this.ctrl, 1);
+            if (byteLen > 0) {
+              const incoming = this.dataView.slice(0, byteLen);
+              Atomics.store(this.ctrl, 1, 0);
+              return incoming.slice(0, Math.min(len, incoming.length));
+            }
+          }
+
+          return new Uint8Array(0);
+        }
+      }
+
+      async function executeWasiBinary({ wasmBytes, args, env, workspaceFiles, sysrootFiles, stdinSab, initialStdin }) {
+        const stdinFd = new OpenFile(new InteractiveStdinFile(stdinSab, textEncoder.encode(initialStdin || '')));
+
+        const stdoutFd = ConsoleStdout.lineBuffered((line) => {
+          self.postMessage({ type: 'stdout', text: line });
+        });
+
+        const stderrFd = ConsoleStdout.lineBuffered((line) => {
+          self.postMessage({ type: 'stderr', text: line });
+        });
+
+        const workspaceDir = new PreopenDirectory('/workspace', buildDirectoryTree(workspaceFiles || {}));
+        const sysrootDir = new PreopenDirectory('/ghc-libdir', buildDirectoryTree(sysrootFiles || {}));
+        const tmpDir = new PreopenDirectory('/tmp', new Map());
+
+        const fds = [stdinFd, stdoutFd, stderrFd, workspaceDir, sysrootDir, tmpDir];
+        const wasi = new WASI(args, env, fds, { debug: false });
+
+        const module = await WebAssembly.compile(wasmBytes);
+        const instance = await WebAssembly.instantiate(module, {
+          wasi_snapshot_preview1: wasi.wasiImport
+        });
+
+        const exitCode = wasi.start(instance);
+        const producedFiles = extractFilesFromDir(workspaceDir);
+        return { exitCode, producedFiles };
+      }
+
+      self.onmessage = async (event) => {
+        const msg = event.data;
+        try {
+          if (msg.type === 'compile-only' || msg.type === 'compile-and-run') {
+            self.postMessage({
+              type: 'status',
+              text: '$ wasm32-wasi-ghc -B/ghc-libdir -O1 /workspace/' + msg.entryFile + ' -o /workspace/Main.wasm'
+            });
+
+            const compileRes = await executeWasiBinary({
+              wasmBytes: msg.ghcWasmBytes,
+              args: [
+                'wasm32-wasi-ghc',
+                '-B/ghc-libdir',
+                '-O1',
+                '/workspace/' + msg.entryFile,
+                '-o',
+                '/workspace/Main.wasm'
+              ],
+              env: ['HOME=/workspace', 'TMPDIR=/tmp', 'PATH=/bin'],
+              workspaceFiles: msg.workspaceFiles,
+              sysrootFiles: msg.sysrootFiles,
+              stdinSab: null,
+              initialStdin: ''
+            });
+
+            if (compileRes.exitCode !== 0) {
+              self.postMessage({ type: 'done', exitCode: compileRes.exitCode });
               return;
             }
-            const req = indexedDB.open(DB_NAME, 1);
-            req.onupgradeneeded = (ev) => {
-              const db = ev.target.result;
-              if (!db.objectStoreNames.contains(STORE_NAME)) {
-                db.createObjectStore(STORE_NAME, { keyPath: 'id' });
-              }
-            };
-            req.onsuccess = (ev) => {
-              this.db = ev.target.result;
-              resolve(this.db);
-            };
-            req.onerror = () => reject(req.error);
+
+            const compiledWasm = compileRes.producedFiles['Main.wasm'];
+            if (!compiledWasm) {
+              self.postMessage({
+                type: 'stderr',
+                text: 'GHC exited 0, but /workspace/Main.wasm was not emitted. Ensure GHC sysroot libraries are loaded in /ghc-libdir.'
+              });
+              self.postMessage({ type: 'done', exitCode: 1 });
+              return;
+            }
+
+            self.postMessage({
+              type: 'compiled-artifact',
+              wasmBytes: compiledWasm
+            });
+
+            if (msg.type === 'compile-only') {
+              self.postMessage({ type: 'done', exitCode: 0 });
+              return;
+            }
+
+            self.postMessage({ type: 'status', text: '$ wasmtime /workspace/Main.wasm (WASI Preview 1)' });
+            const runRes = await executeWasiBinary({
+              wasmBytes: compiledWasm,
+              args: ['Main.wasm'],
+              env: ['HOME=/workspace', 'TMPDIR=/tmp'],
+              workspaceFiles: compileRes.producedFiles,
+              sysrootFiles: {},
+              stdinSab: msg.stdinSab,
+              initialStdin: msg.initialStdin
+            });
+
+            self.postMessage({ type: 'done', exitCode: runRes.exitCode });
+          } else if (msg.type === 'run-standalone-wasm') {
+            self.postMessage({ type: 'status', text: '$ wasmtime ' + msg.fileName + ' (@bjorn3/browser_wasi_shim)' });
+            const runRes = await executeWasiBinary({
+              wasmBytes: msg.wasmBytes,
+              args: [msg.fileName],
+              env: ['HOME=/workspace', 'TMPDIR=/tmp'],
+              workspaceFiles: msg.workspaceFiles,
+              sysrootFiles: msg.sysrootFiles || {},
+              stdinSab: msg.stdinSab,
+              initialStdin: msg.initialStdin
+            });
+            self.postMessage({ type: 'done', exitCode: runRes.exitCode });
+          }
+        } catch (err) {
+          self.postMessage({
+            type: 'stderr',
+            text: '[WASI Worker Exception] ' + (err && err.message ? err.message : String(err))
           });
-        },
-        getAll() {
-          if (!this.db) return Promise.resolve([]);
-          return new Promise((resolve, reject) => {
-            const tx = this.db.transaction(STORE_NAME, 'readonly');
-            const req = tx.objectStore(STORE_NAME).getAll();
-            req.onsuccess = () => resolve(req.result || []);
-            req.onerror = () => reject(req.error);
-          });
-        },
-        put(record) {
-          if (!this.db) return Promise.resolve(record);
-          return new Promise((resolve, reject) => {
-            const tx = this.db.transaction(STORE_NAME, 'readwrite');
-            const req = tx.objectStore(STORE_NAME).put(record);
-            req.onsuccess = () => resolve(record);
-            req.onerror = () => reject(req.error);
-          });
-        },
-        remove(id) {
-          if (!this.db) return Promise.resolve();
-          return new Promise((resolve, reject) => {
-            const tx = this.db.transaction(STORE_NAME, 'readwrite');
-            const req = tx.objectStore(STORE_NAME).delete(id);
-            req.onsuccess = () => resolve();
-            req.onerror = () => reject(req.error);
-          });
+          self.postMessage({ type: 'done', exitCode: 1 });
         }
       };
+    `;
 
-      // -----------------------------------------------------------------------
-      // 5. STATE & DOM REFERENCES
-      // -----------------------------------------------------------------------
-      const state = {
-        files: [],
-        activeFileId: null,
-        activeTab: 'editor',
-        splitView: false,
-        templateFilter: 'all',
-        errorCount: 0,
-        diskHandles: {}
-      };
+    class GhcWasiWorkerManager {
+      constructor(onPrint, onPromptChange, onRunningStateChange) {
+        this.onPrint = onPrint;
+        this.onPromptChange = onPromptChange;
+        this.onRunningStateChange = onRunningStateChange;
 
-      const $ = (id) => document.getElementById(id);
+        this.worker = null;
+        this.workerUrl = null;
+        this.isRunning = false;
+        this.isDownloading = false;
 
-      const dom = {
-        activeFileName: $('activeFileName'),
-        saveStatusText: $('saveStatusText'),
-        languageSelect: $('languageSelect'),
-        runBtn: $('runBtn'),
-        shareBtn: $('shareBtn'),
-        langBadge: $('langBadge'),
-        cursorPos: $('cursorPos'),
-        lineNumbers: $('lineNumbers'),
-        syntaxHighlight: $('syntaxHighlight'),
-        codeTextarea: $('codeTextarea'),
-        outputBody: $('outputBody'),
-        errorsBody: $('errorsBody'),
-        execMetaBadge: $('execMetaBadge'),
-        runningBanner: $('runningBanner'),
-        errorSummaryBadge: $('errorSummaryBadge'),
-        desktopErrBadge: $('desktopErrBadge'),
-        mobileErrBadge: $('mobileErrBadge'),
-        desktopOutDot: $('desktopOutDot'),
-        mobileOutDot: $('mobileOutDot'),
-        filesListContainer: $('filesListContainer'),
-        fsCapabilityLabel: $('fsCapabilityLabel'),
-        templatesGrid: $('templatesGrid'),
-        fallbackFileInput: $('fallbackFileInput'),
-        splitViewToggleBtn: $('splitViewToggleBtn'),
-        splitViewLabel: $('splitViewLabel'),
-        fileDialog: $('fileDialog'),
-        fileDialogTitle: $('fileDialogTitle'),
-        fileDialogForm: $('fileDialogForm'),
-        dialogFileName: $('dialogFileName'),
-        dialogLangRow: $('dialogLangRow'),
-        dialogFileLang: $('dialogFileLang'),
-        shareDialog: $('shareDialog'),
-        shareActiveFileLabel: $('shareActiveFileLabel'),
-        toast: $('toast'),
-        toastText: $('toastText'),
-        toastIcon: $('toastIcon')
-      };
+        this.ghcWasmBytes = null;
+        this.sysrootFiles = {};
+        this.lastCompiledWasm = null;
+        this.sha256Hex = null;
 
-      function activeFile() {
-        return state.files.find((f) => f.id === state.activeFileId) || state.files[0];
+        this.stdinSab = typeof SharedArrayBuffer !== 'undefined' ? new SharedArrayBuffer(4096) : null;
+        this.stdinQueue = [];
+        this.waitingForStdin = false;
+
+        this.ghcWasmUrl = '';
+        this.sysrootUrl = '';
       }
 
-      // -----------------------------------------------------------------------
-      // 6. TOAST & ICONS
-      // -----------------------------------------------------------------------
-      let toastTimeout = null;
-      function notify(msg, isError = false) {
-        dom.toastText.textContent = sanitizeText(msg);
-        dom.toastIcon.setAttribute('data-lucide', isError ? 'alert-circle' : 'check-circle');
-        dom.toastIcon.className = isError
-          ? 'w-4 h-4 text-rose-400 shrink-0'
-          : 'w-4 h-4 text-emerald-400 shrink-0';
-        refreshIcons();
-        dom.toast.classList.remove('opacity-0', 'translate-y-2');
-        dom.toast.classList.add('opacity-100', 'translate-y-0');
-        clearTimeout(toastTimeout);
-        toastTimeout = setTimeout(() => {
-          dom.toast.classList.add('opacity-0', 'translate-y-2');
-          dom.toast.classList.remove('opacity-100', 'translate-y-0');
-        }, 2500);
+      async initFromStorage() {
+        return false; // the compiler is fetched on demand and cached by the browser
       }
 
-      function refreshIcons() {
-        if (window.lucide && typeof window.lucide.createIcons === 'function') {
-          window.lucide.createIcons();
-        }
-      }
-
-      // -----------------------------------------------------------------------
-      // 7. EDITOR SYNTAX HIGHLIGHT & LINE NUMBERS
-      // -----------------------------------------------------------------------
-      function escapeRaw(str) {
-        return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      }
-
-      function buildHighlight(code, langKey) {
-        let html = escapeRaw(code);
-        html = html.replace(/(&quot;.*?&quot;|&#39;.*?&#39;|".*?"|'.*?')/g, '<span class="text-amber-300">$1</span>');
-        html = html.replace(/\b(\d+(\.\d+)?)\b/g, '<span class="text-purple-300">$1</span>');
-        const lang = LANGS[langKey] || LANGS.python;
-        if (lang.kw) {
-          html = html.replace(lang.kw, '<span class="text-sky-400 font-semibold">$1</span>');
-        }
-        html = html.replace(/(#.*$|\/\/.*$|--.*$)/gm, '<span class="text-slate-500 italic">$1</span>');
-        if (code.endsWith('\n')) html += ' ';
-        return html;
-      }
-
-      function syncEditor() {
-        const text = dom.codeTextarea.value;
-        const file = activeFile();
-        const lang = file ? file.language : 'python';
-        const lines = Math.max(1, text.split('\n').length);
-        let nums = '';
-        for (let i = 1; i <= lines; i++) nums += i + '\n';
-        dom.lineNumbers.textContent = nums;
-        dom.syntaxHighlight.innerHTML = sanitizeHTML(buildHighlight(text, lang));
-        syncScroll();
-      }
-
-      function syncScroll() {
-        dom.syntaxHighlight.scrollTop = dom.codeTextarea.scrollTop;
-        dom.syntaxHighlight.scrollLeft = dom.codeTextarea.scrollLeft;
-        dom.lineNumbers.scrollTop = dom.codeTextarea.scrollTop;
-      }
-
-      function syncCursor() {
-        const pos = dom.codeTextarea.selectionStart || 0;
-        const prefix = dom.codeTextarea.value.slice(0, pos);
-        const parts = prefix.split('\n');
-        dom.cursorPos.textContent = `Ln ${parts.length}, Col ${parts[parts.length - 1].length + 1}`;
-      }
-
-      // -----------------------------------------------------------------------
-      // 8. TAB & SPLIT VIEW SWITCHING
-      // -----------------------------------------------------------------------
-      function setActiveTab(tabName) {
-        state.activeTab = tabName;
-        const wide = window.innerWidth >= 768;
-
-        document.querySelectorAll('.mobile-tab-btn').forEach((btn) => {
-          const active = btn.dataset.tab === tabName;
-          btn.className = active
-            ? 'mobile-tab-btn relative flex flex-col items-center justify-center py-1 px-2 rounded-xl text-indigo-600 bg-indigo-50 cursor-pointer min-w-0'
-            : 'mobile-tab-btn relative flex flex-col items-center justify-center py-1 px-2 rounded-xl text-slate-500 cursor-pointer min-w-0';
+      loadCompiler(onProgress) {
+        if (onProgress) this.onProgress = onProgress;
+        if (this.loading) return this.loading;
+        this.isDownloading = true;
+        this.loading = new Promise((resolve, reject) => {
+          const src = document.getElementById('ghc-worker-src').textContent;
+          const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+          const worker = new Worker(url, { type: 'module' });
+          this.ghcWorker = worker;
+          this.rejectLoad = reject;
+          const fail = (message) => {
+            this.dropCompiler();
+            reject(new Error(message));
+          };
+          worker.onerror = (e) => {
+            const message = e.message
+              ? e.message + ' (line ' + e.lineno + ')'
+              : 'The GHC worker could not start. Page address: ' + location.protocol;
+            if (!this.ghcReady) return fail(message);
+            this.onPrint('stderr', message);
+            this.terminateWorker();
+          };
+          worker.onmessage = ({ data }) => {
+            if (data.type === 'progress') this.onProgress?.(data.text);
+            else if (data.type === 'stdout' || data.type === 'stderr') this.onPrint(data.type, data.text);
+            else if (data.type === 'ready') {
+              this.ghcReady = true;
+              this.isDownloading = false;
+              updateGhcCachedUI();
+              resolve();
+            } else if (data.type === 'load-error') fail(data.text);
+            else if (data.type === 'done' || data.type === 'run-error') {
+              if (data.type === 'run-error') this.onPrint('stderr', data.text);
+              else this.onPrint('muted', 'Finished.');
+              this.isRunning = false;
+              this.onRunningStateChange(false);
+            }
+          };
+          worker.postMessage({ type: 'load' });
         });
+        return this.loading;
+      }
 
-        document.querySelectorAll('.desktop-tab-btn').forEach((btn) => {
-          const active = btn.dataset.tab === tabName;
-          btn.className = active
-            ? 'desktop-tab-btn relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-600 shadow-2xs border border-slate-200/80 cursor-pointer'
-            : 'desktop-tab-btn relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer';
-        });
+      dropCompiler() {
+        this.ghcWorker?.terminate();
+        this.ghcWorker = null;
+        this.loading = null;
+        this.ghcReady = false;
+        this.isDownloading = false;
+        resetGhcNotCachedUI();
+      }
 
-        if (tabName === 'output') {
-          dom.desktopOutDot.classList.add('hidden');
-          dom.mobileOutDot.classList.add('hidden');
+      spawnWorker() {
+        this.terminateWorker();
+        if (!this.workerUrl) {
+          const blob = new Blob([WASI_WORKER_SOURCE], { type: 'application/javascript' });
+          this.workerUrl = URL.createObjectURL(blob);
         }
+        this.worker = new Worker(this.workerUrl, { type: 'module' });
 
-        const allPanels = ['editor', 'output', 'errors', 'files', 'templates'];
-        allPanels.forEach((id) => {
-          const el = $('panel-' + id);
-          if (!el) return;
-          if (wide && state.splitView) {
-            const rightTarget = tabName === 'editor' ? 'output' : tabName;
-            if (id === 'editor' || id === rightTarget) {
-              el.classList.remove('hidden');
+        this.worker.onmessage = (e) => {
+          const msg = e.data;
+          if (msg.type === 'stdout') {
+            this.onPrint('stdout', msg.text);
+          } else if (msg.type === 'stderr') {
+            this.onPrint('stderr', msg.text);
+          } else if (msg.type === 'status') {
+            this.onPrint('cmd', msg.text);
+          } else if (msg.type === 'compiled-artifact') {
+            this.lastCompiledWasm = msg.wasmBytes;
+            this.onPrint('success', `✓ Emitted Main.wasm (${(msg.wasmBytes.byteLength / 1024).toFixed(1)} KB)`);
+          } else if (msg.type === 'stdin-request') {
+            this.waitingForStdin = true;
+            this.onPromptChange('stdin (WASI fd_read)>');
+            this.onPrint('info', '[WASI stdin] Program is waiting for line input. Type below and press Enter:');
+          } else if (msg.type === 'done') {
+            this.isRunning = false;
+            this.waitingForStdin = false;
+            this.onPromptChange('ghci>');
+            this.onRunningStateChange(false);
+            if (msg.exitCode === 0) {
+              this.onPrint('success', `WASI process exited cleanly (status 0).`);
             } else {
-              el.classList.add('hidden');
+              this.onPrint('stderr', `WASI process exited with non-zero status ${msg.exitCode}.`);
             }
-          } else if (id === tabName) {
-            el.classList.remove('hidden');
-          } else {
-            el.classList.add('hidden');
           }
-        });
-      }
-
-      // -----------------------------------------------------------------------
-      // 9. EXECUTION ENGINE (WEB WORKER JS + PISTON/WANDBOX + OFFLINE FALLBACK)
-      // -----------------------------------------------------------------------
-      function executeJSWorker(code) {
-        return new Promise((resolve) => {
-          const t0 = performance.now();
-          const codeStr = `
-            self.onmessage = function(e) {
-              const out = [];
-              const err = [];
-              const fmt = (v) => {
-                if (typeof v === 'object' && v !== null) {
-                  try { return JSON.stringify(v); } catch (_) { return String(v); }
-                }
-                return String(v);
-              };
-              const sandboxConsole = {
-                log: (...a) => out.push(a.map(fmt).join(' ')),
-                info: (...a) => out.push(a.map(fmt).join(' ')),
-                warn: (...a) => out.push('Warning: ' + a.map(fmt).join(' ')),
-                error: (...a) => err.push(a.map(fmt).join(' '))
-              };
-              try {
-                const fn = new Function('console', e.data);
-                const ret = fn(sandboxConsole);
-                if (ret !== undefined && out.length === 0) out.push(fmt(ret));
-                self.postMessage({ stdout: out.join('\\n'), stderr: err.join('\\n'), exitCode: err.length ? 1 : 0 });
-              } catch (ex) {
-                self.postMessage({ stdout: out.join('\\n'), stderr: ex.name + ': ' + ex.message, exitCode: 1 });
-              }
-            };
-          `;
-          const blob = new Blob([codeStr], { type: 'application/javascript' });
-          const url = URL.createObjectURL(blob);
-          const worker = new Worker(url);
-
-          const killer = setTimeout(() => {
-            worker.terminate();
-            URL.revokeObjectURL(url);
-            resolve({
-              stdout: '',
-              stderr: 'TimeoutError: Execution exceeded 4 seconds.',
-              exitCode: 1,
-              ms: 4000,
-              runner: 'JS Web Worker'
-            });
-          }, 4000);
-
-          worker.onmessage = (ev) => {
-            clearTimeout(killer);
-            worker.terminate();
-            URL.revokeObjectURL(url);
-            resolve({
-              stdout: ev.data.stdout || '',
-              stderr: ev.data.stderr || '',
-              exitCode: ev.data.exitCode || 0,
-              ms: Math.max(1, Math.round(performance.now() - t0)),
-              runner: 'JS Web Worker Sandbox'
-            });
-          };
-
-          worker.onerror = (ev) => {
-            clearTimeout(killer);
-            worker.terminate();
-            URL.revokeObjectURL(url);
-            resolve({
-              stdout: '',
-              stderr: ev.message || 'JavaScript Worker Error',
-              exitCode: 1,
-              ms: Math.max(1, Math.round(performance.now() - t0)),
-              runner: 'JS Web Worker Sandbox'
-            });
-          };
-
-          worker.postMessage(code);
-        });
-      }
-
-      function offlineFallbackRunner(langKey, code, ms) {
-        const matched = TEMPLATES.find((t) => t.language === langKey && t.content.trim() === code.trim());
-        const presetOutputs = {
-          'magic-fortune-teller': 'Question: Will my robot win the race?\nOracle says: 🚀 Definitely, if you practice today!\n----------------------------------\nQuestion: Will I learn a cool new trick?\nOracle says: 🌟 Yes! Big adventures are ahead!',
-          'secret-spy-cipher': 'Plain Message : MEET AT TREEHOUSE\nSecret Cipher : PHHW DW WUHHKRXVH',
-          'space-rocket-countdown': 'Thrust Check: 100% READY!\nT-5... engines humming!\nT-4... engines humming!\nT-3... engines humming!\nT-2... engines humming!\nT-1... engines humming!\n🔥 LIFTOFF! Heading to orbit!',
-          'treasure-hunt-map': '🗺️ Starting treasure hunt on grid...\nStep 1: Explorer at grid (0, 0)\nStep 2: Explorer at grid (1, 2)\nStep 3: Explorer at grid (3, 2)\nStep 4: Explorer at grid (4, 4)\n💎 Found the golden chest at (4, 4)!',
-          'animal-sound-zoo': '🎪 Welcome to KidsCode Zoo!\n🦁 Leo the Lion says: "Roar!"\n🦆 Pip the Duck says: "Quack!"\n🐱 Mochi the Cat says: "Meow!"',
-          'math-wizard-doubles': '✨ Original numbers:\n[1,2,3,4,5]\n⚡ Doubled by Math Wizard:\n[2,4,6,8,10]'
         };
-        if (matched && presetOutputs[matched.id]) {
-          return { stdout: presetOutputs[matched.id], stderr: '', exitCode: 0, ms, runner: 'Offline Sandbox' };
-        }
 
-        const lines = [];
-        for (const row of code.split('\n')) {
-          const m =
-            row.match(/print\s*\(\s*["'](.*?)["']\s*\)/) ||
-            row.match(/printf\s*\(\s*"(.*?)"/) ||
-            row.match(/cout\s*<<\s*"(.*?)"/) ||
-            row.match(/println!\s*\(\s*"(.*?)"/) ||
-            row.match(/fmt\.Print(?:ln|f)?\s*\(\s*"(.*?)"/) ||
-            row.match(/putStrLn\s*"(.*?)"/);
-          if (m) lines.push(m[1].replace(/\\n/g, ''));
-        }
-        return {
-          stdout: lines.length
-            ? lines.join('\n') + '\n\n(Offline fallback simulator active)'
-            : 'Finished running in offline simulator.',
-          stderr: '',
-          exitCode: 0,
-          ms,
-          runner: 'Offline Sandbox'
+        this.worker.onerror = (err) => {
+          this.isRunning = false;
+          this.onRunningStateChange(false);
+          this.onPrint('stderr', `[WASI Worker Error] ${err.message}`);
         };
       }
 
-      async function executeRemoteOrOffline(langKey, code, filename) {
-        const t0 = performance.now();
-        const meta = LANGS[langKey];
-
-        // 1. Piston API
-        try {
-          const ac = new AbortController();
-          const timer = setTimeout(() => ac.abort(), 6500);
-          const res = await fetch('https://emkc.org/api/v2/piston/execute', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            signal: ac.signal,
-            body: JSON.stringify({
-              language: meta.piston,
-              version: '*',
-              files: [{ name: filename, content: code }]
-            })
-          });
-          clearTimeout(timer);
-          if (res.ok) {
-            const d = await res.json();
-            const compErr = d.compile && d.compile.code !== 0 ? (d.compile.stderr || d.compile.output || '') : '';
-            const out = d.run ? (d.run.stdout || '') : '';
-            const err = d.run ? (d.run.stderr || '') : '';
-            const exitCode = compErr ? (d.compile.code || 1) : (d.run ? d.run.code : 0);
-            return {
-              stdout: out,
-              stderr: [compErr, err].filter(Boolean).join('\n'),
-              exitCode,
-              ms: Math.max(10, Math.round(performance.now() - t0)),
-              runner: 'Piston API'
-            };
-          }
-        } catch (_) {}
-
-        // 2. Wandbox API
-        if (meta.wandbox) {
-          try {
-            const ac = new AbortController();
-            const timer = setTimeout(() => ac.abort(), 6500);
-            const res = await fetch('https://wandbox.org/api/compile.json', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              signal: ac.signal,
-              body: JSON.stringify({ compiler: meta.wandbox, code })
-            });
-            clearTimeout(timer);
-            if (res.ok) {
-              const d = await res.json();
-              const out = d.program_output || '';
-              const err = [d.compiler_error, d.program_error].filter(Boolean).join('\n');
-              return {
-                stdout: out,
-                stderr: err,
-                exitCode: Number(d.status || (err ? 1 : 0)),
-                ms: Math.max(15, Math.round(performance.now() - t0)),
-                runner: 'Wandbox API'
-              };
-            }
-          } catch (_) {}
+      terminateWorker() {
+        if (this.worker) {
+          this.worker.terminate();
+          this.worker = null;
         }
-
-        // 3. Offline fallback
-        return offlineFallbackRunner(langKey, code, Math.max(8, Math.round(performance.now() - t0)));
+        // A running or half-loaded GHC can only be stopped by discarding it
+        if (this.ghcWorker && (this.isRunning || this.isDownloading)) {
+          this.rejectLoad?.(new Error('Stopped'));
+          this.dropCompiler();
+        }
+        if (this.isRunning) {
+          this.isRunning = false;
+          this.waitingForStdin = false;
+          this.onPromptChange('ghci>');
+          this.onRunningStateChange(false);
+          this.onPrint('warn', 'Stopped.');
+        }
       }
 
-      async function runCurrentFile() {
-        const file = activeFile();
-        if (!file) return;
-        file.content = dom.codeTextarea.value;
-        file.updatedAt = Date.now();
-        await StoreDB.put(file);
+      supplyStdinLine(line) {
+        const withNewline = line.endsWith('\n') ? line : line + '\n';
+        this.onPrint('stdin-echo', `stdin> ${line}`);
 
-        dom.runBtn.disabled = true;
-        dom.runningBanner.classList.remove('hidden');
-
-        if (!state.splitView || window.innerWidth < 768) {
-          setActiveTab('output');
-        }
-
-        const res = file.language === 'javascript'
-          ? await executeJSWorker(file.content)
-          : await executeRemoteOrOffline(file.language, file.content, file.name);
-
-        dom.runBtn.disabled = false;
-        dom.runningBanner.classList.add('hidden');
-        renderRunResult(res);
-      }
-
-      function renderRunResult(res) {
-        const cleanOut = sanitizeText(res.stdout);
-        const cleanErr = sanitizeText(res.stderr);
-        const hasErr = Boolean(cleanErr.trim()) || res.exitCode !== 0;
-
-        dom.execMetaBadge.classList.remove('hidden');
-        dom.execMetaBadge.textContent = `Exit ${res.exitCode} • ${res.ms}ms`;
-        dom.execMetaBadge.className = hasErr
-          ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 shrink-0'
-          : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0';
-
-        dom.outputBody.innerHTML = sanitizeHTML(
-          `<p class="font-sans text-[11px] text-slate-400 mb-2 pb-1 border-b border-slate-200/70">Runner: ${sanitizeText(res.runner)}</p>` +
-          (cleanOut.trim()
-            ? `<pre class="whitespace-pre-wrap break-words text-slate-900 font-mono text-sm">${cleanOut}</pre>`
-            : `<p class="font-sans text-xs text-slate-500 italic">${hasErr ? 'Stopped with an error. Check Errors tab.' : 'No text output printed.'}</p>`)
-        );
-
-        if (hasErr) {
-          const count = Math.max(1, cleanErr.split('\n').filter((l) => l.trim()).length);
-          state.errorCount = count;
-          dom.errorSummaryBadge.textContent = String(count);
-          dom.errorSummaryBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 shrink-0';
-          dom.desktopErrBadge.textContent = String(count);
-          dom.desktopErrBadge.classList.remove('hidden');
-          dom.mobileErrBadge.textContent = String(count);
-          dom.mobileErrBadge.classList.remove('hidden');
-
-          dom.errorsBody.innerHTML = sanitizeHTML(
-            `<div class="bg-rose-50 border border-rose-200 rounded-xl p-3 space-y-2">` +
-            `<p class="font-sans text-xs font-bold text-rose-800">Error Details (Exit ${res.exitCode})</p>` +
-            `<pre class="whitespace-pre-wrap break-words font-mono text-xs text-rose-900 bg-white p-2.5 rounded-lg border border-rose-200/70">${cleanErr || 'Non-zero exit status'}</pre>` +
-            `</div>`
-          );
-          if (!cleanOut.trim()) setActiveTab('errors');
-          notify('Error found! Check Errors tab.', true);
+        if (this.stdinSab && this.waitingForStdin) {
+          const encoded = new TextEncoder().encode(withNewline);
+          const ctrl = new Int32Array(this.stdinSab, 0, 4);
+          const dataView = new Uint8Array(this.stdinSab, 16);
+          const len = Math.min(encoded.length, dataView.length);
+          dataView.set(encoded.subarray(0, len), 0);
+          Atomics.store(ctrl, 1, len);
+          Atomics.store(ctrl, 0, 0);
+          Atomics.notify(ctrl, 0, 1);
+          this.waitingForStdin = false;
+          this.onPromptChange('ghci>');
         } else {
-          state.errorCount = 0;
-          dom.errorSummaryBadge.textContent = '0';
-          dom.errorSummaryBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 shrink-0';
-          dom.desktopErrBadge.classList.add('hidden');
-          dom.mobileErrBadge.classList.add('hidden');
-
-          dom.errorsBody.innerHTML = sanitizeHTML(
-            `<div class="h-full flex flex-col items-center justify-center text-center text-slate-400 py-6">` +
-            `<p class="font-sans font-semibold text-emerald-600 text-sm">0 errors!</p>` +
-            `<p class="font-sans text-xs text-slate-400 mt-1">Everything ran cleanly.</p>` +
-            `</div>`
-          );
-          if (state.activeTab !== 'output') {
-            dom.desktopOutDot.classList.remove('hidden');
-            dom.mobileOutDot.classList.remove('hidden');
-          }
-          notify('Ran successfully!');
+          this.stdinQueue.push(withNewline);
         }
       }
 
-      // -----------------------------------------------------------------------
-      // 10. FILE SYSTEM (INDEXEDDB + FILE SYSTEM ACCESS API)
-      // -----------------------------------------------------------------------
-      function detectLangFromName(filename) {
-        const ext = (filename.split('.').pop() || '').toLowerCase();
-        const map = {
-          py: 'python',
-          js: 'javascript',
-          c: 'c',
-          h: 'c',
-          cpp: 'cpp',
-          cc: 'cpp',
-          rs: 'rust',
-          go: 'go',
-          hs: 'haskell'
-        };
-        return map[ext] || null;
-      }
-
-      async function saveFileRecord({ id = null, name, language, content }) {
-        const cleanName = sanitizeText(name).trim() || `code.${LANGS[language]?.ext || 'py'}`;
-        if (id) {
-          const existing = state.files.find((f) => f.id === id);
-          if (existing) {
-            existing.name = cleanName;
-            existing.language = language;
-            existing.content = content;
-            existing.updatedAt = Date.now();
-            await StoreDB.put(existing);
-            selectFile(existing.id);
-            renderFiles();
-            return existing;
-          }
-        }
-        const record = {
-          id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-          name: cleanName,
-          language: language || 'python',
-          content: content ?? '',
-          updatedAt: Date.now()
-        };
-        state.files.unshift(record);
-        await StoreDB.put(record);
-        selectFile(record.id);
-        renderFiles();
-        return record;
-      }
-
-      function selectFile(fileId) {
-        const file = state.files.find((f) => f.id === fileId);
-        if (!file) return;
-        state.activeFileId = file.id;
-        dom.activeFileName.textContent = sanitizeText(file.name);
-        dom.languageSelect.value = file.language;
-        const meta = LANGS[file.language] || LANGS.python;
-        dom.langBadge.textContent = meta.badge;
-        dom.codeTextarea.value = file.content;
-        syncEditor();
-        syncCursor();
-        renderFiles();
-      }
-
-      async function deleteFileRecord(fileId) {
-        if (state.files.length <= 1) {
-          notify('Keep at least one file!', true);
+      async compileAndRun(filesMap, entryFile = 'Main.hs', mode = 'compile-and-run') {
+        if (mode === 'compile-only') {
+          this.onPrint('warn', 'This compiler runs code as bytecode, so it cannot save a Main.wasm. Use Run.');
           return;
         }
-        state.files = state.files.filter((f) => f.id !== fileId);
-        delete state.diskHandles[fileId];
-        await StoreDB.remove(fileId);
-        if (state.activeFileId === fileId) {
-          selectFile(state.files[0].id);
-        } else {
-          renderFiles();
-        }
-        notify('File deleted');
-      }
-
-      function renderFiles() {
-        const hasFSAccess = 'showOpenFilePicker' in window && 'showSaveFilePicker' in window;
-        dom.fsCapabilityLabel.textContent = hasFSAccess
-          ? 'IndexedDB + File System Access API active'
-          : 'IndexedDB + fallback file import/export';
-
-        dom.filesListContainer.innerHTML = '';
-        state.files.forEach((file) => {
-          const isCurrent = file.id === state.activeFileId;
-          const meta = LANGS[file.language] || LANGS.python;
-          const card = document.createElement('div');
-          card.className = isCurrent
-            ? 'bg-white border-2 border-indigo-500 rounded-xl p-3 flex items-center justify-between gap-2'
-            : 'bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2';
-
-          card.innerHTML = sanitizeHTML(
-            `<div class="min-w-0 flex-1 cursor-pointer open-file-area">` +
-            `<p class="font-bold text-xs sm:text-sm text-slate-900 truncate">${sanitizeText(file.name)}</p>` +
-            `<p class="text-[11px] text-slate-500 truncate">${sanitizeText(meta.label)} (.${sanitizeText(meta.ext)})</p>` +
-            `</div>` +
-            `<div class="flex items-center gap-1 shrink-0">` +
-            `<button type="button" class="rename-btn p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer" title="Rename"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>` +
-            `<button type="button" class="delete-btn p-1.5 rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600 cursor-pointer" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` +
-            `</div>`
-          );
-
-          card.querySelector('.open-file-area').addEventListener('click', () => {
-            selectFile(file.id);
-            setActiveTab('editor');
-          });
-          card.querySelector('.rename-btn').addEventListener('click', (e) => {
-            e.stopPropagation();
-            openFileDialog('rename', file);
-          });
-          card.querySelector('.delete-btn').addEventListener('click', (e) => {
-            e.stopPropagation();
-            deleteFileRecord(file.id);
-          });
-
-          dom.filesListContainer.appendChild(card);
-        });
-
-        refreshIcons();
-      }
-
-      async function importFromDevice() {
-        if ('showOpenFilePicker' in window) {
-          try {
-            const [handle] = await window.showOpenFilePicker({ multiple: false });
-            const dFile = await handle.getFile();
-            const text = await dFile.text();
-            const lang = detectLangFromName(dFile.name) || activeFile()?.language || 'python';
-            const rec = await saveFileRecord({ name: dFile.name, language: lang, content: text });
-            state.diskHandles[rec.id] = handle;
-            setActiveTab('editor');
-            notify(`Opened ${dFile.name}`);
-            return;
-          } catch (err) {
-            if (err.name === 'AbortError') return;
-          }
-        }
-        dom.fallbackFileInput.click();
-      }
-
-      async function exportToDevice() {
-        const file = activeFile();
-        if (!file) return;
-        file.content = dom.codeTextarea.value;
-        await StoreDB.put(file);
-
-        if ('showSaveFilePicker' in window) {
-          try {
-            let handle = state.diskHandles[file.id];
-            if (!handle) {
-              handle = await window.showSaveFilePicker({ suggestedName: file.name });
-              state.diskHandles[file.id] = handle;
-            }
-            const writable = await handle.createWritable();
-            await writable.write(file.content);
-            await writable.close();
-            notify(`Saved ${file.name} to device`);
-            return;
-          } catch (err) {
-            if (err.name === 'AbortError') return;
-          }
-        }
-
-        const blob = new Blob([file.content], { type: 'text/plain;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = file.name;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        notify(`Downloaded ${file.name}`);
-      }
-
-      // -----------------------------------------------------------------------
-      // 11. TEMPLATES RENDERER
-      // -----------------------------------------------------------------------
-      function renderTemplates() {
-        dom.templatesGrid.innerHTML = '';
-        const list = TEMPLATES.filter((t) => state.templateFilter === 'all' || t.language === state.templateFilter);
-
-        list.forEach((tpl) => {
-          const meta = LANGS[tpl.language];
-          const card = document.createElement('div');
-          card.className = 'bg-white border border-slate-200 rounded-xl p-3 flex flex-col justify-between gap-2.5';
-
-          card.innerHTML = sanitizeHTML(
-            `<div class="space-y-1">` +
-            `<div class="flex items-center gap-2">` +
-            `<span class="text-xl shrink-0">${tpl.emoji}</span>` +
-            `<div class="min-w-0">` +
-            `<h3 class="font-bold text-xs sm:text-sm text-slate-900 truncate">${sanitizeText(tpl.title)}</h3>` +
-            `<p class="text-[10px] font-bold text-indigo-600 truncate">${sanitizeText(meta.label)} • ${sanitizeText(tpl.concept)}</p>` +
-            `</div>` +
-            `</div>` +
-            `<p class="text-xs text-slate-600 leading-snug">${sanitizeText(tpl.description)}</p>` +
-            `</div>` +
-            `<div class="flex items-center justify-between pt-2 border-t border-slate-100">` +
-            `<span class="font-mono text-[11px] text-slate-400 truncate">${sanitizeText(tpl.filename)}</span>` +
-            `<button type="button" class="load-tpl-btn px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer shrink-0">Use</button>` +
-            `</div>`
-          );
-
-          card.querySelector('.load-tpl-btn').addEventListener('click', async () => {
-            await saveFileRecord({ name: tpl.filename, language: tpl.language, content: tpl.content });
-            setActiveTab('editor');
-            notify(`Loaded ${tpl.title}`);
-          });
-
-          dom.templatesGrid.appendChild(card);
-        });
-
-        refreshIcons();
-      }
-
-      // -----------------------------------------------------------------------
-      // 12. WEB SHARE API & SHARE TARGET (QUERY PARAMS + LAUNCHQUEUE)
-      // -----------------------------------------------------------------------
-      function makeShareUrl(file) {
-        const u = new URL(window.location.href.split('?')[0].split('#')[0]);
-        u.searchParams.set('title', file.name);
-        u.searchParams.set('text', file.content);
-        u.searchParams.set('url', u.toString());
-        return u.toString();
-      }
-
-      function copyToClipboard(text) {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        try { document.execCommand('copy'); } catch (_) {}
-        document.body.removeChild(ta);
-      }
-
-      async function shareCurrentCode() {
-        const file = activeFile();
-        if (!file) return;
-        file.content = dom.codeTextarea.value;
-        const shareUrl = makeShareUrl(file);
-        const fileObj = new File([file.content], file.name, { type: 'text/plain' });
-
-        if (navigator.share) {
-          try {
-            if (navigator.canShare && navigator.canShare({ files: [fileObj] })) {
-              await navigator.share({ title: file.name, text: file.content, files: [fileObj] });
-              notify('Shared file!');
-              return;
-            }
-            await navigator.share({ title: file.name, text: file.content, url: shareUrl });
-            notify('Shared code!');
-            return;
-          } catch (err) {
-            if (err.name === 'AbortError') return;
-          }
-        }
-        copyToClipboard(shareUrl);
-        notify('Share link copied to clipboard!');
-      }
-
-      async function handleIncomingShareData({ title, text, url }) {
-        const rawCode = sanitizeText(text || url || '');
-        if (!rawCode) return false;
-        const cleanTitle = sanitizeText(title || '').trim();
-        const detectedLang = detectLangFromName(cleanTitle) || 'python';
-        const ext = LANGS[detectedLang].ext;
-        const filename = cleanTitle
-          ? (cleanTitle.includes('.') ? cleanTitle : `${cleanTitle.replace(/\s+/g, '_').toLowerCase()}.${ext}`)
-          : `shared.${ext}`;
-
-        await saveFileRecord({ name: filename, language: detectedLang, content: rawCode });
-        setActiveTab('editor');
-        notify(`Received shared code in ${filename}!`);
-        return true;
-      }
-
-      async function checkShareTargetOnLoad() {
-        const params = new URLSearchParams(window.location.search);
-        const qTitle = params.get('title');
-        const qText = params.get('text');
-        const qUrl = params.get('url');
-        let loaded = false;
-
-        if (qTitle || qText || qUrl) {
-          loaded = await handleIncomingShareData({ title: qTitle, text: qText, url: qUrl });
-          window.history.replaceState({}, document.title, window.location.pathname);
-        }
-
-        if ('launchQueue' in window && typeof window.launchQueue.setConsumer === 'function') {
-          window.launchQueue.setConsumer(async (launchParams) => {
-            if (launchParams && Array.isArray(launchParams.files) && launchParams.files.length > 0) {
-              const handle = launchParams.files[0];
-              const dFile = await handle.getFile();
-              const content = await dFile.text();
-              const lang = detectLangFromName(dFile.name) || 'python';
-              const rec = await saveFileRecord({ name: dFile.name, language: lang, content });
-              state.diskHandles[rec.id] = handle;
-              setActiveTab('editor');
-              notify(`Opened via launchQueue: ${dFile.name}`);
-            }
-          });
-        }
-
-        return loaded;
-      }
-
-      // -----------------------------------------------------------------------
-      // 13. FILE MODAL & EVENT BINDINGS
-      // -----------------------------------------------------------------------
-      let modalMode = 'create';
-      let modalTargetId = null;
-
-      function openFileDialog(mode, fileObj = null) {
-        modalMode = mode;
-        modalTargetId = fileObj ? fileObj.id : null;
-        if (mode === 'rename' && fileObj) {
-          dom.fileDialogTitle.textContent = 'Rename File';
-          dom.dialogFileName.value = fileObj.name;
-          dom.dialogLangRow.classList.add('hidden');
-        } else {
-          dom.fileDialogTitle.textContent = 'New File';
-          const curLang = activeFile()?.language || 'python';
-          dom.dialogFileLang.value = curLang;
-          dom.dialogFileName.value = `my_code_${state.files.length + 1}.${LANGS[curLang].ext}`;
-          dom.dialogLangRow.classList.remove('hidden');
-        }
-        dom.fileDialog.classList.remove('hidden');
-        setTimeout(() => dom.dialogFileName.focus(), 40);
-      }
-
-      function closeFileDialog() {
-        dom.fileDialog.classList.add('hidden');
-      }
-
-      function insertText(snippet) {
-        const ta = dom.codeTextarea;
-        const start = ta.selectionStart;
-        const end = ta.selectionEnd;
-        ta.value = ta.value.slice(0, start) + snippet + ta.value.slice(end);
-        ta.selectionStart = ta.selectionEnd = start + snippet.length;
-        ta.focus();
-        ta.dispatchEvent(new Event('input'));
-      }
-
-      function bindAllEvents() {
-        let saveTimer = null;
-        dom.codeTextarea.addEventListener('input', () => {
-          syncEditor();
-          syncCursor();
-          dom.saveStatusText.textContent = '• Saving...';
-          clearTimeout(saveTimer);
-          saveTimer = setTimeout(async () => {
-            const f = activeFile();
-            if (f) {
-              f.content = dom.codeTextarea.value;
-              f.updatedAt = Date.now();
-              await StoreDB.put(f);
-              dom.saveStatusText.textContent = '• Saved';
-            }
-          }, 350);
-        });
-
-        dom.codeTextarea.addEventListener('scroll', syncScroll);
-        dom.codeTextarea.addEventListener('click', syncCursor);
-        dom.codeTextarea.addEventListener('keyup', syncCursor);
-        dom.codeTextarea.addEventListener('keydown', (e) => {
-          if (e.key === 'Tab') {
-            e.preventDefault();
-            insertText('    ');
-          }
-        });
-
-        document.querySelectorAll('.sym-btn').forEach((btn) => {
-          btn.addEventListener('click', () => insertText(btn.dataset.insert || ''));
-        });
-
-        dom.languageSelect.addEventListener('change', async (e) => {
-          const nextLang = e.target.value;
-          const f = activeFile();
-          if (!f) return;
-          const base = f.name.replace(/\.[^/.]+$/, '');
-          f.language = nextLang;
-          f.name = `${base}.${LANGS[nextLang].ext}`;
-          f.updatedAt = Date.now();
-          await StoreDB.put(f);
-          selectFile(f.id);
-          notify(`Switched to ${LANGS[nextLang].label}`);
-        });
-
-        dom.runBtn.addEventListener('click', runCurrentFile);
-
-        dom.shareBtn.addEventListener('click', () => {
-          const f = activeFile();
-          dom.shareActiveFileLabel.textContent = f ? f.name : 'code';
-          dom.shareDialog.classList.remove('hidden');
-        });
-
-        document.querySelectorAll('[data-tab]').forEach((btn) => {
-          btn.addEventListener('click', () => setActiveTab(btn.dataset.tab));
-        });
-
-        dom.splitViewToggleBtn.addEventListener('click', () => {
-          state.splitView = !state.splitView;
-          dom.splitViewLabel.textContent = `Split View: ${state.splitView ? 'On' : 'Off'}`;
-          setActiveTab(state.activeTab === 'editor' && state.splitView ? 'output' : state.activeTab);
-        });
-
-        $('openDiskBtn').addEventListener('click', importFromDevice);
-        $('saveDiskBtn').addEventListener('click', exportToDevice);
-        $('importFileBtn').addEventListener('click', importFromDevice);
-        $('exportFileBtn').addEventListener('click', exportToDevice);
-        $('newFileModalBtn').addEventListener('click', () => openFileDialog('create'));
-        $('headerFileBtn').addEventListener('click', () => setActiveTab('files'));
-
-        $('resetTemplateBtn').addEventListener('click', async () => {
-          const f = activeFile();
-          if (!f) return;
-          const tpl = TEMPLATES.find((t) => t.language === f.language);
-          if (tpl) {
-            f.content = tpl.content;
-            f.updatedAt = Date.now();
-            await StoreDB.put(f);
-            selectFile(f.id);
-            notify('Reset to starter template');
-          }
-        });
-
-        $('copyOutputBtn').addEventListener('click', () => {
-          copyToClipboard(dom.outputBody.innerText || '');
-          notify('Output copied!');
-        });
-        $('clearOutputBtn').addEventListener('click', () => {
-          dom.outputBody.innerHTML = '<p class="font-sans text-xs text-slate-400 italic">Output cleared.</p>';
-          dom.execMetaBadge.classList.add('hidden');
-        });
-        $('jumpToEditorBtn').addEventListener('click', () => setActiveTab('editor'));
-
-        dom.fallbackFileInput.addEventListener('change', async (e) => {
-          const file = e.target.files && e.target.files[0];
-          if (!file) return;
-          const text = await file.text();
-          const lang = detectLangFromName(file.name) || 'python';
-          await saveFileRecord({ name: file.name, language: lang, content: text });
-          dom.fallbackFileInput.value = '';
-          setActiveTab('editor');
-          notify(`Imported ${file.name}`);
-        });
-
-        $('closeFileDialogBtn').addEventListener('click', closeFileDialog);
-        $('cancelFileDialogBtn').addEventListener('click', closeFileDialog);
-        dom.dialogFileLang.addEventListener('change', (e) => {
-          const lang = e.target.value;
-          const base = dom.dialogFileName.value.replace(/\.[^/.]+$/, '') || 'code';
-          dom.dialogFileName.value = `${base}.${LANGS[lang].ext}`;
-        });
-
-        dom.fileDialogForm.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const raw = dom.dialogFileName.value.trim();
-          if (!raw) return;
-          if (modalMode === 'rename' && modalTargetId) {
-            const target = state.files.find((f) => f.id === modalTargetId);
-            if (target) {
-              target.name = sanitizeText(raw);
-              const detected = detectLangFromName(target.name);
-              if (detected) target.language = detected;
-              target.updatedAt = Date.now();
-              await StoreDB.put(target);
-              selectFile(target.id);
-              notify(`Renamed to ${target.name}`);
-            }
-          } else {
-            const lang = dom.dialogFileLang.value;
-            const ext = LANGS[lang].ext;
-            const finalName = raw.includes('.') ? raw : `${raw}.${ext}`;
-            const tpl = TEMPLATES.find((t) => t.language === lang);
-            await saveFileRecord({ name: finalName, language: lang, content: tpl ? tpl.content : '' });
-            setActiveTab('editor');
-            notify(`Created ${finalName}`);
-          }
-          closeFileDialog();
-        });
-
-        $('closeShareDialogBtn').addEventListener('click', () => dom.shareDialog.classList.add('hidden'));
-        $('desktopShareTargetBtn').addEventListener('click', () => dom.shareDialog.classList.remove('hidden'));
-        $('mobileShareTargetTrigger').addEventListener('click', () => dom.shareDialog.classList.remove('hidden'));
-        $('triggerWebShareBtn').addEventListener('click', async () => {
-          dom.shareDialog.classList.add('hidden');
-          await shareCurrentCode();
-        });
-        $('copyShareLinkBtn').addEventListener('click', () => {
-          const f = activeFile();
-          if (!f) return;
-          copyToClipboard(makeShareUrl(f));
-          dom.shareDialog.classList.add('hidden');
-          notify('Shareable URL copied!');
-        });
-        $('testShareTargetBtn').addEventListener('click', async () => {
-          dom.shareDialog.classList.add('hidden');
-          await handleIncomingShareData({
-            title: 'friend_spell.py',
-            text: 'print("✨ Shared spell from a friend!")\nfor i in range(3):\n    print("Abracadabra!")'
-          });
-        });
-
-        document.querySelectorAll('.tpl-filter').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.templateFilter = btn.dataset.filter;
-            document.querySelectorAll('.tpl-filter').forEach((b) => {
-              b.className = b.dataset.filter === state.templateFilter
-                ? 'tpl-filter px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-600 text-white shrink-0 cursor-pointer'
-                : 'tpl-filter px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 shrink-0 cursor-pointer';
-            });
-            renderTemplates();
-          });
-        });
-
-        window.addEventListener('resize', () => setActiveTab(state.activeTab));
-      }
-
-      // -----------------------------------------------------------------------
-      // 14. INIT
-      // -----------------------------------------------------------------------
-      async function boot() {
+        if (this.isRunning) return;
+        this.isRunning = true;
+        this.onRunningStateChange(true);
         try {
-          await StoreDB.open();
-          const saved = await StoreDB.getAll();
-          if (saved.length > 0) {
-            state.files = saved.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-          } else {
-            const firstTpl = TEMPLATES[0];
-            const seeded = {
-              id: 'seed_fortune_py',
-              name: firstTpl.filename,
-              language: firstTpl.language,
-              content: firstTpl.content,
-              updatedAt: Date.now()
-            };
-            await StoreDB.put(seeded);
-            state.files = [seeded];
+          if (!this.ghcReady) {
+            this.onPrint('info', 'Loading GHC first (large download the first time)...');
+            await this.loadCompiler((text) => {
+              document.getElementById('ghc-progress-wrap').classList.remove('hidden');
+              document.getElementById('ghc-progress-stage').textContent = text;
+            });
           }
-        } catch (_) {
-          const firstTpl = TEMPLATES[0];
-          state.files = [{
-            id: 'mem_fortune_py',
-            name: firstTpl.filename,
-            language: firstTpl.language,
-            content: firstTpl.content,
-            updatedAt: Date.now()
-          }];
+          if (!this.isRunning) return;
+          const modules = {};
+          for (const [name, text] of Object.entries(filesMap)) {
+            if (name.endsWith('.hs') && name !== entryFile && name !== 'Main.hs') modules[name] = text;
+          }
+          this.onPrint('cmd', 'Running ' + entryFile);
+          this.ghcWorker.postMessage({ type: 'run', source: filesMap[entryFile], modules });
+        } catch (err) {
+          if (err.message !== 'Stopped') this.onPrint('stderr', 'Could not load GHC: ' + err.message);
+          this.isRunning = false;
+          this.onRunningStateChange(false);
         }
-
-        bindAllEvents();
-        renderTemplates();
-        renderFiles();
-
-        const fromShare = await checkShareTargetOnLoad();
-        if (!fromShare && state.files.length > 0) {
-          selectFile(state.files[0].id);
-        }
-
-        setActiveTab('editor');
-        refreshIcons();
       }
 
-      window.addEventListener('DOMContentLoaded', boot);
-    })();
+      async runStandaloneWasm(fileName, wasmBuffer, filesMap) {
+        const preQueuedStdin = this.stdinQueue.splice(0).join('');
+        this.spawnWorker();
+        this.isRunning = true;
+        this.onRunningStateChange(true);
+
+        this.worker.postMessage({
+          type: 'run-standalone-wasm',
+          fileName,
+          wasmBytes: wasmBuffer,
+          workspaceFiles: { ...filesMap },
+          sysrootFiles: this.sysrootFiles,
+          stdinSab: this.stdinSab,
+          initialStdin: preQueuedStdin
+        });
+      }
+
+      async handleTerminalCommand(rawInput, filesMap, activeFileName) {
+        const cmd = rawInput.trim();
+        if (!cmd) return;
+
+        if (this.isRunning) {
+          if (!this.worker) {
+            this.onPrint('warn', 'Keyboard input is not supported for Haskell programs yet. Press Stop to cancel.');
+            return;
+          }
+          this.supplyStdinLine(rawInput);
+          return;
+        }
+
+        this.onPrint('cmd', `ghci> ${cmd}`);
+
+        if (cmd === ':help' || cmd === ':?') {
+          this.onPrint('info', 'WASI GHCi & Terminal Commands:');
+          this.onPrint('stdout', '  <expr>          Compile & evaluate Haskell expression via wasm32-wasi-ghc');
+          this.onPrint('stdout', '  :compile        Compile /workspace/' + activeFileName + ' -> /workspace/Main.wasm');
+          this.onPrint('stdout', '  :run / main     Compile & execute /workspace/' + activeFileName + ' via WASI');
+          this.onPrint('stdout', '  :stdin <text>   Pre-queue a line of stdin for fd_read');
+          this.onPrint('stdout', '  :ls             List virtual /workspace files');
+          this.onPrint('stdout', '  :wasi           Inspect WASI Worker, SharedArrayBuffer & GHC WASM status');
+          this.onPrint('stdout', '  :clear          Clear terminal scrollback');
+          return;
+        }
+
+        if (cmd === ':clear') {
+          document.getElementById('terminal-output').innerHTML = '';
+          return;
+        }
+
+        if (cmd === ':ls') {
+          const names = Object.keys(filesMap).sort();
+          this.onPrint('info', `/workspace (${names.length} files):`);
+          names.forEach((n) => {
+            this.onPrint('stdout', `  - ${n} (${filesMap[n].length} bytes)`);
+          });
+          return;
+        }
+
+        if (cmd === ':wasi') {
+          this.onPrint('info', `GHC (ghc-in-browser): ${this.ghcReady ? 'loaded' : 'not loaded'}`);
+          return;
+        }
+
+        if (cmd.startsWith(':stdin ')) {
+          const line = cmd.slice(7);
+          this.stdinQueue.push(line + '\n');
+          this.onPrint('success', `Queued stdin line: "${line}"`);
+          return;
+        }
+
+        if (cmd === ':compile') {
+          await this.compileAndRun(filesMap, activeFileName, 'compile-only');
+          return;
+        }
+
+        if (cmd === 'main' || cmd === ':run') {
+          await this.compileAndRun(filesMap, activeFileName, 'compile-and-run');
+          return;
+        }
+
+        // Wrap REPL expression into _GhciEval.hs importing project modules
+        const wrapperFiles = { ...filesMap };
+        const importLines = Object.keys(filesMap)
+          .filter((f) => f.endsWith('.hs') && f !== 'Main.hs' && f !== '_GhciEval.hs')
+          .map((f) => `import ${f.replace(/\.hs$/, '')}`)
+          .join('\n');
+
+        wrapperFiles['_GhciEval.hs'] = `module Main where\n${importLines}\n\nmain :: IO ()\nmain = print (${cmd})\n`;
+        await this.compileAndRun(wrapperFiles, '_GhciEval.hs', 'compile-and-run');
+      }
+    }
+
+    // =========================================================================
+    // 6. UI STATE & APPLICATION CONTROLLER
+    // =========================================================================
+    let filesMap = {};
+    let activeFile = 'Main.hs';
+    let editorView = null;
+    let isAllFolded = false;
+    let isTerminalCollapsed = false;
+    let savedTerminalHeight = '44%';
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        info: 'bg-studio-panel border-studio-border text-studio-fg',
+        success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+        warn: 'bg-amber-950/95 border-amber-500/50 text-amber-200'
+      };
+      el.className = `px-3.5 py-2 rounded-xl border text-xs font-medium shadow-xl backdrop-blur-md transition-all duration-200 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(6px)';
+        setTimeout(() => el.remove(), 220);
+      }, 2400);
+    }
+
+    function openModal({ title, desc, showInput = false, defaultValue = '', confirmText = 'Confirm' }) {
+      return new Promise((resolve) => {
+        const overlay = document.getElementById('modal-overlay');
+        const titleEl = document.getElementById('modal-title');
+        const descEl = document.getElementById('modal-desc');
+        const inputEl = document.getElementById('modal-input');
+        const btnCancel = document.getElementById('modal-cancel');
+        const btnConfirm = document.getElementById('modal-confirm');
+
+        titleEl.textContent = title;
+        descEl.textContent = desc;
+        btnConfirm.textContent = confirmText;
+
+        if (showInput) {
+          inputEl.classList.remove('hidden');
+          inputEl.value = defaultValue;
+        } else {
+          inputEl.classList.add('hidden');
+        }
+
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+        if (showInput) setTimeout(() => inputEl.focus(), 50);
+
+        const cleanup = (result) => {
+          overlay.classList.add('hidden');
+          overlay.classList.remove('flex');
+          btnCancel.onclick = null;
+          btnConfirm.onclick = null;
+          inputEl.onkeydown = null;
+          resolve(result);
+        };
+
+        btnCancel.onclick = () => cleanup(null);
+        btnConfirm.onclick = () => cleanup(showInput ? inputEl.value.trim() : true);
+        inputEl.onkeydown = (e) => {
+          if (e.key === 'Enter') cleanup(inputEl.value.trim());
+          if (e.key === 'Escape') cleanup(null);
+        };
+      });
+    }
+
+    const terminalOutputEl = document.getElementById('terminal-output');
+    function printTerminal(kind, text) {
+      const line = document.createElement('div');
+      line.className = 'whitespace-pre-wrap break-words';
+
+      if (kind === 'cmd') {
+        line.className += ' text-studio-cyan font-semibold mt-1';
+      } else if (kind === 'stdout') {
+        line.className += ' text-studio-fg';
+      } else if (kind === 'stderr') {
+        line.className += ' text-studio-red font-medium';
+      } else if (kind === 'success') {
+        line.className += ' text-studio-green font-medium';
+      } else if (kind === 'info') {
+        line.className += ' text-studio-purple';
+      } else if (kind === 'stdin-echo') {
+        line.className += ' text-studio-yellow italic';
+      } else if (kind === 'warn') {
+        line.className += ' text-amber-300';
+      } else {
+        line.className += ' text-studio-muted';
+      }
+
+      line.textContent = text;
+      terminalOutputEl.appendChild(line);
+      terminalOutputEl.scrollTop = terminalOutputEl.scrollHeight;
+
+      if (isTerminalCollapsed) {
+        document.getElementById('terminal-unread-badge').classList.remove('hidden');
+      }
+    }
+
+    const ghcRuntime = new GhcWasiWorkerManager(
+      printTerminal,
+      (promptText) => {
+        document.getElementById('terminal-prompt-label').textContent = promptText;
+        document.getElementById('terminal-input').focus();
+      },
+      (running) => {
+        const stopBtn = document.getElementById('btn-stop-worker');
+        const dot = document.getElementById('worker-status-dot');
+        if (running) {
+          stopBtn.classList.remove('hidden');
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0';
+        } else {
+          stopBtn.classList.add('hidden');
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-studio-green shrink-0';
+        }
+      }
+    );
+
+    // =========================================================================
+    // 7. INITIALIZE CODEMIRROR 6 EDITOR INSTANCE
+    // =========================================================================
+    function initCodeMirror(initialDoc) {
+      const mount = document.getElementById('editor-mount');
+
+      const state = EditorState.create({
+        doc: initialDoc,
+        extensions: [
+          lineNumbers(),
+          highlightActiveLineGutter(),
+          highlightActiveLine(),
+          history(),
+          drawSelection(),
+          bracketMatching(),
+          StreamLanguage.define(haskell),
+          syntaxHighlighting(haskellHighlightStyle),
+          haskellFoldService,
+          // Custom Large 20px Folding Chevrons
+          foldGutter({
+            markerDOM: (open) => {
+              const span = document.createElement('span');
+              span.className = `hs-fold-chevron ${open ? '' : 'folded'}`;
+              span.title = open ? 'Fold block' : 'Unfold block';
+              span.innerHTML = `
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              `;
+              return span;
+            }
+          }),
+          autocompletion({
+            override: [haskellCompletions],
+            activateOnTyping: true
+          }),
+          zoomCompartment.of(createZoomTheme(currentZoomPct)),
+          keymap.of([
+            {
+              key: 'Ctrl-Enter',
+              mac: 'Cmd-Enter',
+              run: () => {
+                triggerRunCode();
+                return true;
+              }
+            },
+            ...defaultKeymap,
+            ...historyKeymap,
+            ...completionKeymap,
+            indentWithTab
+          ]),
+          EditorView.updateListener.of((update) => {
+            if (update.docChanged) {
+              const newCode = update.state.doc.toString();
+              filesMap[activeFile] = newCode;
+              const indicator = document.getElementById('save-indicator');
+              indicator.classList.remove('bg-studio-green');
+              indicator.classList.add('bg-amber-400');
+
+              clearTimeout(window.__saveTimer);
+              window.__saveTimer = setTimeout(async () => {
+                await storage.saveFile(activeFile, newCode);
+                indicator.classList.remove('bg-amber-400');
+                indicator.classList.add('bg-studio-green');
+              }, 300);
+            }
+
+            if (update.selectionSet || update.docChanged) {
+              const pos = update.state.selection.main.head;
+              const line = update.state.doc.lineAt(pos);
+              const col = pos - line.from + 1;
+              document.getElementById('cursor-pos-label').textContent = `Ln ${line.number}, Col ${col}`;
+            }
+          })
+        ]
+      });
+
+      editorView = new EditorView({
+        state,
+        parent: mount
+      });
+    }
+
+    function switchFile(filename) {
+      if (!filesMap[filename]) return;
+      activeFile = filename;
+      document.getElementById('active-filename-label').textContent = filename;
+
+      if (editorView) {
+        editorView.dispatch({
+          changes: {
+            from: 0,
+            to: editorView.state.doc.length,
+            insert: filesMap[filename]
+          }
+        });
+      }
+
+      renderFileExplorer();
+      renderEditorTabs();
+    }
+
+    function renderFileExplorer() {
+      const listEl = document.getElementById('file-list');
+      listEl.innerHTML = '';
+
+      Object.keys(filesMap).sort().forEach((fname) => {
+        const isActive = fname === activeFile;
+        const row = document.createElement('div');
+        row.className = `group flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer transition ${
+          isActive
+            ? 'bg-studio-panel text-white border border-studio-purple/40 shadow-xs'
+            : 'text-studio-fg hover:bg-studio-panel/60 border border-transparent'
+        }`;
+
+        row.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0 flex-1">
+            <span class="font-mono text-xs font-bold ${isActive ? 'text-studio-purple' : 'text-studio-cyan'}">λ</span>
+            <span class="font-mono text-xs truncate">${fname}</span>
+          </div>
+          <div class="flex items-center gap-1 opacity-85 group-hover:opacity-100">
+            <button data-rename="${fname}" title="Rename File" class="p-1 rounded hover:bg-studio-hover text-studio-muted hover:text-studio-blue">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+              </svg>
+            </button>
+            ${
+              Object.keys(filesMap).length > 1
+                ? `<button data-delete="${fname}" title="Delete File" class="p-1 rounded hover:bg-studio-hover text-studio-muted hover:text-studio-red">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                  </button>`
+                : ''
+            }
+          </div>
+        `;
+
+        row.addEventListener('click', (e) => {
+          if (e.target.closest('button')) return;
+          switchFile(fname);
+          closeDrawer();
+        });
+
+        const renameBtn = row.querySelector('[data-rename]');
+        if (renameBtn) {
+          renameBtn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            const newName = await openModal({
+              title: 'Rename Haskell Module',
+              desc: `Enter a new filename for ${fname}:`,
+              showInput: true,
+              defaultValue: fname,
+              confirmText: 'Rename'
+            });
+            if (!newName || newName === fname) return;
+            const cleanName = newName.endsWith('.hs') ? newName : `${newName}.hs`;
+            filesMap[cleanName] = filesMap[fname];
+            delete filesMap[fname];
+            await storage.saveFile(cleanName, filesMap[cleanName]);
+            await storage.deleteFile(fname);
+            if (activeFile === fname) activeFile = cleanName;
+            switchFile(activeFile);
+            showToast(`Renamed to ${cleanName}`, 'success');
+          });
+        }
+
+        const delBtn = row.querySelector('[data-delete]');
+        if (delBtn) {
+          delBtn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            const ok = await openModal({
+              title: 'Delete File',
+              desc: `Delete "${fname}" from IndexedDB workspace?`,
+              confirmText: 'Delete'
+            });
+            if (!ok) return;
+            delete filesMap[fname];
+            await storage.deleteFile(fname);
+            if (activeFile === fname) {
+              activeFile = Object.keys(filesMap).sort()[0];
+            }
+            switchFile(activeFile);
+            showToast(`Deleted ${fname}`, 'warn');
+          });
+        }
+
+        listEl.appendChild(row);
+      });
+    }
+
+    function renderEditorTabs() {
+      const tabsEl = document.getElementById('editor-tabs');
+      tabsEl.innerHTML = '';
+      Object.keys(filesMap).sort().forEach((fname) => {
+        const isActive = fname === activeFile;
+        const tab = document.createElement('button');
+        tab.className = `shrink-0 px-3 py-1 rounded-lg font-mono text-xs flex items-center gap-1.5 transition ${
+          isActive
+            ? 'bg-studio-surface text-white border border-studio-border shadow-xs'
+            : 'text-studio-muted hover:text-studio-fg hover:bg-studio-surface/40'
+        }`;
+        tab.innerHTML = `<span class="text-studio-purple font-bold">λ</span><span>${fname}</span>`;
+        tab.onclick = () => switchFile(fname);
+        tabsEl.appendChild(tab);
+      });
+    }
+
+    // =========================================================================
+    // 8. DRAWER & RESIZABLE / COLLAPSIBLE TERMINAL CONTROLS
+    // =========================================================================
+    const drawerEl = document.getElementById('fs-drawer');
+    const backdropEl = document.getElementById('drawer-backdrop');
+
+    function openDrawer() {
+      backdropEl.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        backdropEl.classList.remove('opacity-0');
+        drawerEl.classList.remove('-translate-x-full');
+      });
+    }
+
+    function closeDrawer() {
+      backdropEl.classList.add('opacity-0');
+      drawerEl.classList.add('-translate-x-full');
+      setTimeout(() => {
+        backdropEl.classList.add('hidden');
+      }, 220);
+    }
+
+    document.getElementById('btn-toggle-drawer').onclick = openDrawer;
+    document.getElementById('btn-close-drawer').onclick = closeDrawer;
+    backdropEl.onclick = closeDrawer;
+
+    // Swipe-to-close gesture on mobile drawer
+    let touchStartX = 0;
+    drawerEl.addEventListener('touchstart', (e) => {
+      touchStartX = e.touches[0].clientX;
+    }, { passive: true });
+    drawerEl.addEventListener('touchend', (e) => {
+      const deltaX = e.changedTouches[0].clientX - touchStartX;
+      if (deltaX < -60 && window.innerWidth < 768) {
+        closeDrawer();
+      }
+    }, { passive: true });
+
+    // Terminal Collapse / Expand
+    const paneTerminal = document.getElementById('pane-terminal');
+    const terminalBody = document.getElementById('terminal-body');
+    const iconCollapse = document.getElementById('icon-collapse-terminal');
+
+    function setTerminalCollapsed(collapsed) {
+      isTerminalCollapsed = collapsed;
+      if (collapsed) {
+        if (paneTerminal.style.height && paneTerminal.style.height !== '37px') {
+          savedTerminalHeight = paneTerminal.style.height;
+        }
+        terminalBody.classList.add('hidden');
+        paneTerminal.style.height = '37px';
+        iconCollapse.style.transform = 'rotate(180deg)';
+      } else {
+        terminalBody.classList.remove('hidden');
+        paneTerminal.style.height = savedTerminalHeight;
+        iconCollapse.style.transform = 'rotate(0deg)';
+        document.getElementById('terminal-unread-badge').classList.add('hidden');
+      }
+    }
+
+    document.getElementById('btn-collapse-terminal').onclick = () => {
+      setTerminalCollapsed(!isTerminalCollapsed);
+    };
+
+    // Vertical Drag Resizer for Bottom Terminal (Mouse & Touch)
+    const terminalResizer = document.getElementById('terminal-resizer');
+    let isResizingTerminal = false;
+
+    function handleTerminalResizeMove(clientY) {
+      if (!isResizingTerminal) return;
+      if (isTerminalCollapsed) setTerminalCollapsed(false);
+      const workspaceRect = paneTerminal.parentElement.getBoundingClientRect();
+      const newHeight = workspaceRect.bottom - clientY;
+      const minH = 90;
+      const maxH = workspaceRect.height * 0.82;
+      const clamped = Math.min(maxH, Math.max(minH, newHeight));
+      paneTerminal.style.height = `${clamped}px`;
+      savedTerminalHeight = `${clamped}px`;
+    }
+
+    terminalResizer.addEventListener('mousedown', () => {
+      isResizingTerminal = true;
+      document.body.style.cursor = 'row-resize';
+    });
+    window.addEventListener('mousemove', (e) => handleTerminalResizeMove(e.clientY));
+    window.addEventListener('mouseup', () => {
+      if (isResizingTerminal) {
+        isResizingTerminal = false;
+        document.body.style.cursor = '';
+      }
+    });
+
+    terminalResizer.addEventListener('touchstart', () => {
+      isResizingTerminal = true;
+    }, { passive: true });
+    window.addEventListener('touchmove', (e) => {
+      if (isResizingTerminal && e.touches[0]) {
+        handleTerminalResizeMove(e.touches[0].clientY);
+      }
+    }, { passive: true });
+    window.addEventListener('touchend', () => {
+      isResizingTerminal = false;
+    });
+
+    // =========================================================================
+    // 9. ACTION TOOLBAR: UNDO, REDO, COPY, PASTE, BEAUTIFY, FOLD, ZOOM
+    // =========================================================================
+    document.getElementById('btn-undo').onclick = () => {
+      if (!editorView) return;
+      undo(editorView);
+      editorView.focus();
+    };
+
+    document.getElementById('btn-redo').onclick = () => {
+      if (!editorView) return;
+      redo(editorView);
+      editorView.focus();
+    };
+
+    document.getElementById('btn-copy').onclick = () => {
+      if (!editorView) return;
+      const sel = editorView.state.selection.main;
+      const textToCopy = sel.from !== sel.to
+        ? editorView.state.sliceDoc(sel.from, sel.to)
+        : editorView.state.doc.toString();
+
+      const ta = document.createElement('textarea');
+      ta.value = textToCopy;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(sel.from !== sel.to ? 'Copied selection!' : `Copied ${activeFile}!`, 'success');
+      } catch (_) {
+        showToast('Copy failed', 'warn');
+      }
+      document.body.removeChild(ta);
+    };
+
+    document.getElementById('btn-paste').onclick = async () => {
+      if (!editorView) return;
+      try {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          const clipText = await navigator.clipboard.readText();
+          if (clipText) {
+            const sel = editorView.state.selection.main;
+            editorView.dispatch({
+              changes: { from: sel.from, to: sel.to, insert: clipText }
+            });
+            showToast('Pasted from clipboard', 'success');
+            return;
+          }
+        }
+      } catch (_) {}
+
+      const manualPaste = await openModal({
+        title: 'Paste Haskell Code',
+        desc: 'Clipboard read permission blocked. Paste your Haskell snippet below:',
+        showInput: true,
+        confirmText: 'Insert'
+      });
+      if (manualPaste) {
+        const sel = editorView.state.selection.main;
+        editorView.dispatch({
+          changes: { from: sel.from, to: sel.to, insert: manualPaste }
+        });
+        showToast('Inserted code snippet', 'success');
+      }
+    };
+
+    document.getElementById('btn-beautify').onclick = () => {
+      if (!editorView) return;
+      const current = editorView.state.doc.toString();
+      const formatted = formatHaskellCode(current);
+      editorView.dispatch({
+        changes: { from: 0, to: current.length, insert: formatted }
+      });
+      showToast('Formatted Haskell code ✨', 'success');
+    };
+
+    document.getElementById('btn-fold-toggle').onclick = () => {
+      if (!editorView) return;
+      if (!isAllFolded) {
+        foldAll(editorView);
+        isAllFolded = true;
+        document.getElementById('btn-fold-label').textContent = 'Unfold';
+        showToast('Folded all blocks', 'info');
+      } else {
+        unfoldAll(editorView);
+        isAllFolded = false;
+        document.getElementById('btn-fold-label').textContent = 'Fold';
+        showToast('Unfolded all blocks', 'info');
+      }
+    };
+
+    function applyZoom(newPct) {
+      currentZoomPct = Math.min(200, Math.max(70, newPct));
+      document.getElementById('btn-zoom-reset').textContent = `${currentZoomPct}%`;
+      if (editorView) {
+        editorView.dispatch({
+          effects: zoomCompartment.reconfigure(createZoomTheme(currentZoomPct))
+        });
+      }
+    }
+
+    document.getElementById('btn-zoom-in').onclick = () => applyZoom(currentZoomPct + 10);
+    document.getElementById('btn-zoom-out').onclick = () => applyZoom(currentZoomPct - 10);
+    document.getElementById('btn-zoom-reset').onclick = () => applyZoom(100);
+
+    // =========================================================================
+    // 10. DUAL-LAYER FILE SYSTEM HANDLERS (INDEXEDDB + FILE SYSTEM ACCESS API)
+    // =========================================================================
+    document.getElementById('btn-new-file').onclick = async () => {
+      const name = await openModal({
+        title: 'Create New Haskell Module',
+        desc: 'Enter module filename (e.g., MonadUtils.hs):',
+        showInput: true,
+        defaultValue: 'Utils.hs',
+        confirmText: 'Create'
+      });
+      if (!name) return;
+      const cleanName = name.endsWith('.hs') ? name : `${name}.hs`;
+      if (filesMap[cleanName]) {
+        showToast('File already exists in workspace', 'warn');
+        return;
+      }
+      const modName = cleanName.replace(/\.hs$/, '').replace(/[^a-zA-Z0-9_]/g, '');
+      const template = `-- ${cleanName}\nmodule ${modName || 'Utils'} where\n\nhelper :: Int -> Int\nhelper x = x + 1\n`;
+      filesMap[cleanName] = template;
+      await storage.saveFile(cleanName, template);
+      switchFile(cleanName);
+      closeDrawer();
+      showToast(`Created ${cleanName}`, 'success');
+    };
+
+    document.getElementById('btn-open-local-file').onclick = async () => {
+      if ('showOpenFilePicker' in window) {
+        try {
+          const [handle] = await window.showOpenFilePicker({
+            types: [{
+              description: 'Haskell or WASM Files',
+              accept: { 'text/plain': ['.hs', '.lhs'], 'application/wasm': ['.wasm'] }
+            }]
+          });
+          const file = await handle.getFile();
+          if (file.name.endsWith('.wasm')) {
+            const buf = await file.arrayBuffer();
+            closeDrawer();
+            setTerminalCollapsed(false);
+            await ghcRuntime.runStandaloneWasm(file.name, buf, filesMap);
+            return;
+          }
+          const text = await file.text();
+          filesMap[file.name] = text;
+          await storage.saveFile(file.name, text);
+          switchFile(file.name);
+          closeDrawer();
+          showToast(`Opened ${file.name} from disk`, 'success');
+          return;
+        } catch (err) {
+          if (err.name === 'AbortError') return;
+        }
+      }
+      document.getElementById('fallback-file-input').click();
+    };
+
+    document.getElementById('fallback-file-input').onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (file.name.endsWith('.wasm')) {
+        const buf = await file.arrayBuffer();
+        closeDrawer();
+        setTerminalCollapsed(false);
+        await ghcRuntime.runStandaloneWasm(file.name, buf, filesMap);
+        e.target.value = '';
+        return;
+      }
+      const text = await file.text();
+      filesMap[file.name] = text;
+      await storage.saveFile(file.name, text);
+      switchFile(file.name);
+      closeDrawer();
+      showToast(`Imported ${file.name}`, 'success');
+      e.target.value = '';
+    };
+
+    document.getElementById('btn-save-local-file').onclick = async () => {
+      const content = filesMap[activeFile] || '';
+      if ('showSaveFilePicker' in window) {
+        try {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: activeFile,
+            types: [{ description: 'Haskell Source', accept: { 'text/plain': ['.hs'] } }]
+          });
+          const writable = await handle.createWritable();
+          await writable.write(content);
+          await writable.close();
+          showToast(`Saved ${activeFile} to disk`, 'success');
+          return;
+        } catch (err) {
+          if (err.name === 'AbortError') return;
+        }
+      }
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = activeFile;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Downloaded ${activeFile}`, 'success');
+    };
+
+    document.getElementById('btn-open-local-dir').onclick = async () => {
+      if (!('showDirectoryPicker' in window)) {
+        showToast('Directory Picker unavailable on this mobile browser; use Open File.', 'warn');
+        return;
+      }
+      try {
+        const dirHandle = await window.showDirectoryPicker();
+        let count = 0;
+        for await (const entry of dirHandle.values()) {
+          if (entry.kind === 'file' && (entry.name.endsWith('.hs') || entry.name.endsWith('.lhs'))) {
+            const file = await entry.getFile();
+            const text = await file.text();
+            filesMap[file.name] = text;
+            await storage.saveFile(file.name, text);
+            count++;
+          }
+        }
+        if (count > 0) {
+          switchFile(Object.keys(filesMap).sort()[0]);
+          closeDrawer();
+          showToast(`Mounted ${count} Haskell file(s) from folder`, 'success');
+        } else {
+          showToast('No .hs files found in selected folder', 'warn');
+        }
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          showToast('Could not mount local folder', 'warn');
+        }
+      }
+    };
+
+    // =========================================================================
+    // 11. GHC WASM DOWNLOADER, WASM CONFIG MODAL & TERMINAL WIRING
+    // =========================================================================
+    function updateGhcCachedUI() {
+      document.getElementById('ghc-header-badge').textContent = 'GHC loaded';
+      document.getElementById('ghc-pill-text').textContent = 'GHC Ready';
+      document.getElementById('ghc-banner-desc').textContent = 'GHC is loaded. Press Run.';
+      document.getElementById('btn-download-ghc-label').textContent = 'Loaded ✓';
+      document.getElementById('ghc-progress-wrap').classList.add('hidden');
+    }
+
+    function resetGhcNotCachedUI() {
+      document.getElementById('ghc-header-badge').textContent = 'GHC not loaded';
+      document.getElementById('ghc-pill-text').textContent = 'Load GHC';
+      document.getElementById('ghc-banner-desc').textContent = 'Load the GHC compiler (a large download the first time).';
+      document.getElementById('btn-download-ghc-label').textContent = 'Load';
+      document.getElementById('ghc-progress-wrap').classList.add('hidden');
+    }
+
+    async function handleDownloadGhcClick() {
+      if (ghcRuntime.ghcReady || ghcRuntime.isDownloading) return;
+      setTerminalCollapsed(false);
+      const wrap = document.getElementById('ghc-progress-wrap');
+      wrap.classList.remove('hidden');
+      document.getElementById('btn-download-ghc-label').textContent = 'Loading...';
+      document.getElementById('ghc-progress-pct').textContent = '';
+      document.getElementById('ghc-progress-bar').style.width = '100%';
+      try {
+        await ghcRuntime.loadCompiler((text) => {
+          document.getElementById('ghc-progress-stage').textContent = text;
+        });
+        printTerminal('success', 'GHC is ready.');
+      } catch (err) {
+        wrap.classList.add('hidden');
+        printTerminal('stderr', 'Could not load GHC: ' + err.message);
+      }
+    }
+
+    document.getElementById('btn-download-ghc').onclick = handleDownloadGhcClick;
+    document.getElementById('btn-header-download-ghc').onclick = handleDownloadGhcClick;
+
+    // WASM Config Modal Handlers
+    const toolchainModal = document.getElementById('toolchain-modal');
+    function openToolchainModal() {
+      document.getElementById('cfg-ghc-url').value = ghcRuntime.ghcWasmUrl || '';
+      document.getElementById('cfg-sysroot-url').value = ghcRuntime.sysrootUrl || '';
+      toolchainModal.classList.remove('hidden');
+      toolchainModal.classList.add('flex');
+    }
+
+    function closeToolchainModal() {
+      toolchainModal.classList.add('hidden');
+      toolchainModal.classList.remove('flex');
+    }
+
+    document.getElementById('btn-toolchain-config').onclick = openToolchainModal;
+    document.getElementById('link-banner-config').onclick = openToolchainModal;
+    document.getElementById('btn-close-toolchain-modal').onclick = closeToolchainModal;
+
+    document.getElementById('btn-save-toolchain-cfg').onclick = async () => {
+      const newGhcUrl = document.getElementById('cfg-ghc-url').value.trim();
+      const newSysrootUrl = document.getElementById('cfg-sysroot-url').value.trim();
+      ghcRuntime.ghcWasmUrl = newGhcUrl;
+      ghcRuntime.sysrootUrl = newSysrootUrl;
+      await storage.setSetting('ghcWasmUrl', newGhcUrl);
+      await storage.setSetting('sysrootUrl', newSysrootUrl);
+      closeToolchainModal();
+      showToast('Saved GHC WASM endpoint configuration', 'success');
+    };
+
+    document.getElementById('input-run-standalone-wasm').onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const buf = await file.arrayBuffer();
+        closeToolchainModal();
+        setTerminalCollapsed(false);
+        await ghcRuntime.runStandaloneWasm(file.name, buf, filesMap);
+      } catch (err) {
+        printTerminal('stderr', err.message);
+      }
+      e.target.value = '';
+    };
+
+    document.getElementById('btn-stop-worker').onclick = () => {
+      ghcRuntime.terminateWorker();
+    };
+
+    async function triggerRunCode() {
+      setTerminalCollapsed(false);
+      await ghcRuntime.compileAndRun(filesMap, activeFile, 'compile-and-run');
+    }
+
+    document.getElementById('btn-run-code').onclick = triggerRunCode;
+
+    document.getElementById('btn-start-ghci').onclick = () => {
+      setTerminalCollapsed(false);
+      printTerminal('info', 'WASI GHCi Interactive Mode — Type any Haskell expression below (e.g. sum [1..100]) or :help.');
+      document.getElementById('terminal-input').focus();
+    };
+
+    document.getElementById('btn-clear-terminal').onclick = () => {
+      terminalOutputEl.innerHTML = '';
+    };
+
+    document.getElementById('terminal-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const inputEl = document.getElementById('terminal-input');
+      const val = inputEl.value;
+      inputEl.value = '';
+      await ghcRuntime.handleTerminalCommand(val, filesMap, activeFile);
+    };
+
+    // =========================================================================
+    // 12. BOOTSTRAP APPLICATION ON LOAD
+    // =========================================================================
+    async function bootstrap() {
+      await storage.init();
+
+      const storedFiles = await storage.getAllFiles();
+      if (storedFiles.length === 0) {
+        for (const [name, content] of Object.entries(DEFAULT_FILES)) {
+          await storage.saveFile(name, content);
+          filesMap[name] = content;
+        }
+      } else {
+        for (const f of storedFiles) {
+          filesMap[f.name] = f.content;
+        }
+      }
+
+      activeFile = filesMap['Main.hs'] ? 'Main.hs' : Object.keys(filesMap).sort()[0];
+      initCodeMirror(filesMap[activeFile]);
+      renderFileExplorer();
+      renderEditorTabs();
+
+      // Update Cross-Origin Isolation & File System Access API indicators
+      const coiLabel = document.getElementById('coi-status-label');
+      coiLabel.textContent = window.crossOriginIsolated ? 'COOP/COEP: Isolated' : 'WASI Worker Ready';
+
+      if (!('showOpenFilePicker' in window)) {
+        document.getElementById('fs-api-badge').textContent = 'Hybrid FS';
+      }
+
+      // The compiler is loaded on demand
+      resetGhcNotCachedUI();
+      // Hide settings for the removed ghc.wasm / sysroot downloader
+      ['cfg-ghc-url', 'cfg-sysroot-url'].forEach((id) => document.getElementById(id).parentElement.classList.add('hidden'));
+      ['input-local-ghc-wasm', 'input-local-sysroot', 'btn-save-toolchain-cfg', 'btn-clear-wasm-cache', 'cfg-cache-status', 'link-banner-config']
+        .forEach((id) => document.getElementById(id)?.closest('label, button, span')?.classList.add('hidden'));
+      printTerminal('info', 'Press Run. The first run downloads GHC, which takes a while.');
+    }
+
+    bootstrap();
   </script>
 </body>
 </html>
